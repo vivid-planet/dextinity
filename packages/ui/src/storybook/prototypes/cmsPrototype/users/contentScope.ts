@@ -86,6 +86,11 @@ export function getOptionLabel(dimension: ScopeDimension, value: string) {
     return dimension.options.find((option) => option.value === value)?.label ?? value;
 }
 
+/** The site's value of each layer, in the order of the layers, as the scope switcher takes it. */
+export function getSiteValue(candidate: Site) {
+    return scopeDimensions.map((dimension) => candidate.values[dimension.key]);
+}
+
 export function formatSite(candidate: Site) {
     return scopeDimensions.map((dimension) => getOptionLabel(dimension, candidate.values[dimension.key])).join(" · ");
 }

@@ -14,6 +14,7 @@ import { Panel } from "../../../../components/panel/Panel";
 import { Tooltip } from "../../../../components/tooltip/Tooltip";
 import { PageTypeShell } from "../../../pageTypes/PageTypeShell";
 import { usePrototypeNavigation } from "../../../pageTypes/prototypeNavigation";
+import { useCanImpersonate, useCmsAccess } from "./CmsAccessContext";
 import { UserSourceLabel, UserStatusChip } from "./CmsUsers";
 import { useCmsUser, useCmsUsers } from "./CmsUsersContext";
 import { formatScope } from "./contentScope";
@@ -41,11 +42,12 @@ function AccessPanel({ user, readOnly = false }: { user: CmsUser; readOnly?: boo
     const [dialog, setDialog] = useState<{ assignment?: RoleAssignment } | null>(null);
     const openDialog = (assignment?: RoleAssignment) => setDialog({ assignment });
     const name = user.name.split(" ")[0];
+    const isExternal = user.source === "entra";
     return (
         <Panel
             title="Access"
             description={
-                readOnly
+                isExternal
                     ? "From the groups in Microsoft Entra ID."
                     : `Where ${name} works and with which rights. Each access combines sites with a role as the base, adjusted as needed.`
             }
@@ -80,7 +82,7 @@ function AccessPanel({ user, readOnly = false }: { user: CmsUser; readOnly?: boo
                                         )}
                                     </span>
                                     <span className={styles.muted}>
-                                        {readOnly
+                                        {isExternal
                                             ? `Group “${user.groups?.[index] ?? role.externalGroup}” · ${role.summary}`
                                             : adjustments !== ""
                                               ? adjustments
@@ -154,6 +156,8 @@ export function CmsUserDetail({ userId }: { userId: string }) {
     const user = useCmsUser(userId);
     const prototype = usePrototypeNavigation();
     const [impersonating, setImpersonating] = useState(false);
+    const canImpersonate = useCanImpersonate();
+    const canManage = useCmsAccess().can("User.manage");
 
     if (user == null) {
         return (
@@ -182,22 +186,28 @@ export function CmsUserDetail({ userId }: { userId: string }) {
                     title={user.name}
                     status={<UserStatusChip user={user} />}
                     subtitle={user.email}
-                    primaryAction={{
-                        label: `View as ${name}`,
-                        icon: <Icon name="impersonate" />,
-                        disabled: blocker != null,
-                        tooltip: blocker ?? `See the CMS exactly as ${name} sees it`,
-                        onClick: () => setImpersonating(true),
-                    }}
+                    primaryAction={
+                        canImpersonate
+                            ? {
+                                  label: `View as ${name}`,
+                                  icon: <Icon name="impersonate" />,
+                                  disabled: blocker != null,
+                                  tooltip: blocker ?? `See the CMS exactly as ${name} sees it`,
+                                  onClick: () => setImpersonating(true),
+                              }
+                            : undefined
+                    }
                     secondaryActions={
-                        isExternal
-                            ? [{ label: "Open in Entra ID", icon: <Icon name="external-link" /> }]
-                            : [
-                                  { label: "Send password reset", icon: <Icon name="mail" /> },
-                                  user.status === "deactivated"
-                                      ? { label: "Activate", icon: <Icon name="check" /> }
-                                      : { label: "Deactivate …", icon: <Icon name="ban" />, color: "error", separatorBefore: true },
-                              ]
+                        !canManage
+                            ? []
+                            : isExternal
+                              ? [{ label: "Open in Entra ID", icon: <Icon name="external-link" /> }]
+                              : [
+                                    { label: "Send password reset", icon: <Icon name="mail" /> },
+                                    user.status === "deactivated"
+                                        ? { label: "Activate", icon: <Icon name="check" /> }
+                                        : { label: "Deactivate …", icon: <Icon name="ban" />, color: "error", separatorBefore: true },
+                                ]
                     }
                 />
                 {isExternal && (
@@ -208,8 +218,8 @@ export function CmsUserDetail({ userId }: { userId: string }) {
                 )}
                 <div className={styles.columns}>
                     <div className={styles.main}>
-                        <AccessPanel user={user} readOnly={isExternal} />
-                        <UserPermissions user={user} readOnly={isExternal} />
+                        <AccessPanel user={user} readOnly={isExternal || !canManage} />
+                        <UserPermissions user={user} readOnly={isExternal || !canManage} />
                     </div>
                     <aside className={styles.aside}>
                         <Panel title="Account">

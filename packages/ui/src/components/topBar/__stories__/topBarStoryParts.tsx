@@ -25,16 +25,10 @@ const scopeDimensions: ScopeSwitcherDimension[] = [
     },
 ];
 
-export function StoryScopeSwitcher({
-    dimensions = scopeDimensions,
-    initialValue = ["at", "de"],
-}: {
-    dimensions?: ScopeSwitcherDimension[];
-    initialValue?: string[];
-}) {
-    const [value, setValue] = useState(initialValue);
+export function StoryScopeSwitcher() {
+    const [value, setValue] = useState(["at", "de"]);
     const [open, setOpen] = useState(false);
-    return <ScopeSwitcher dimensions={dimensions} value={value} onChange={setValue} open={open} onOpenChange={setOpen} />;
+    return <ScopeSwitcher dimensions={scopeDimensions} value={value} onChange={setValue} open={open} onOpenChange={setOpen} />;
 }
 
 export function StoryUserMenu({ onLogout }: { onLogout?: () => void }) {

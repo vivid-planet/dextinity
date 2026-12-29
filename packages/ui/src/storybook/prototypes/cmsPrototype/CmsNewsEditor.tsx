@@ -24,6 +24,9 @@ import { type Asset, assets, type NewsArticle, newsCategories } from "./cmsData"
 import { formatArticleDate } from "./CmsNews";
 import styles from "./cmsPrototype.module.scss";
 import { SampleSite } from "./SampleSite";
+import { useCmsAccess } from "./users/CmsAccessContext";
+import { formatSite } from "./users/contentScope";
+import { ViewOnlyChip } from "./ViewOnlyChip";
 
 type Pane = NonNullable<EditLayoutProps["pane"]>;
 
@@ -98,6 +101,10 @@ function AssetDialog({
 }
 
 export function CmsNewsEditor({ article }: { article?: NewsArticle }) {
+    const { can, canOpen, site } = useCmsAccess();
+    const canEdit = can("News.update");
+    const canPublish = can("News.publish");
+    const canSave = canEdit || canPublish;
     const isNew = article == null;
     const [pane, setPane] = useState<Pane>("editor");
     const [title, setTitle] = useState(article?.title ?? "");
@@ -133,27 +140,37 @@ export function CmsNewsEditor({ article }: { article?: NewsArticle }) {
                     <PageHeader
                         variant="compact"
                         back={{ label: "Back to news", href: "#news" }}
-                        eyebrow="News · Austria · German"
+                        eyebrow={`News · ${formatSite(site)}`}
                         title={title || "New article"}
                         status={<StatusIndicator status={status} />}
                         subtitle={article && <span>Last saved by {article.author}</span>}
-                        actionStatus={<SaveState state={saveState} />}
+                        actionStatus={canSave ? <SaveState state={saveState} /> : <ViewOnlyChip />}
                         secondaryActions={[
                             { label: "Preview on the website", icon: <Icon name="external-link" /> },
-                            { label: "Duplicate", icon: <Icon name="copy" /> },
-                            published
-                                ? { label: "Unpublish", icon: <Icon name="eye-off" />, onClick: () => change(setPublished)(false) }
-                                : { label: "Publish", icon: <Icon name="eye" />, onClick: () => change(setPublished)(true) },
-                            { label: "Delete …", icon: <Icon name="trash" />, color: "error", separatorBefore: true },
+                            ...(canEdit ? [{ label: "Duplicate", icon: <Icon name="copy" /> }] : []),
+                            ...(canPublish
+                                ? [
+                                      published
+                                          ? { label: "Unpublish", icon: <Icon name="eye-off" />, onClick: () => change(setPublished)(false) }
+                                          : { label: "Publish", icon: <Icon name="eye" />, onClick: () => change(setPublished)(true) },
+                                  ]
+                                : []),
+                            ...(can("News.delete")
+                                ? [{ label: "Delete …", icon: <Icon name="trash" />, color: "error" as const, separatorBefore: true }]
+                                : []),
                         ]}
-                        primaryAction={{
-                            label: "Save",
-                            icon: <Icon name="check" />,
-                            onClick: () => {
-                                setSaveState("saving");
-                                window.setTimeout(() => setSaveState("saved"), 800);
-                            },
-                        }}
+                        primaryAction={
+                            canSave
+                                ? {
+                                      label: "Save",
+                                      icon: <Icon name="check" />,
+                                      onClick: () => {
+                                          setSaveState("saving");
+                                          window.setTimeout(() => setSaveState("saved"), 800);
+                                      },
+                                  }
+                                : undefined
+                        }
                     />
                 }
                 preview={
@@ -188,10 +205,10 @@ export function CmsNewsEditor({ article }: { article?: NewsArticle }) {
                                 <p>Title, teaser, and image appear in the news list and in teasers.</p>
                             </div>
                             <div className={styles.fields}>
-                                <Field className={styles.full} label="Title" required>
+                                <Field className={styles.full} label="Title" required={canEdit} readOnly={!canEdit}>
                                     <Input name="title" value={title} onChange={(event) => change(setTitle)(event.target.value)} />
                                 </Field>
-                                <Field label="Category">
+                                <Field label="Category" readOnly={!canEdit}>
                                     <Select
                                         name="category"
                                         value={category}
@@ -199,10 +216,10 @@ export function CmsNewsEditor({ article }: { article?: NewsArticle }) {
                                         options={newsCategories.map((value) => ({ value, label: value }))}
                                     />
                                 </Field>
-                                <Field label="Date">
+                                <Field label="Date" readOnly={!canEdit}>
                                     <DatePicker name="date" value={date} onChange={change(setDate)} />
                                 </Field>
-                                <Field className={styles.full} label="Teaser">
+                                <Field className={styles.full} label="Teaser" readOnly={!canEdit}>
                                     <Textarea
                                         name="teaser"
                                         rows={3}
@@ -212,7 +229,12 @@ export function CmsNewsEditor({ article }: { article?: NewsArticle }) {
                                         maxLength={200}
                                     />
                                 </Field>
-                                <Field className={styles.full} label="Image" description="Choose from the assets.">
+                                <Field
+                                    className={styles.full}
+                                    label="Image"
+                                    description={canEdit ? "Choose from the assets." : undefined}
+                                    readOnly={!canEdit}
+                                >
                                     <Picker<Asset>
                                         value={image}
                                         renderValue={(asset) => asset.name}
@@ -228,7 +250,7 @@ export function CmsNewsEditor({ article }: { article?: NewsArticle }) {
                             <div className={styles.sectionHead}>
                                 <h3>Text</h3>
                             </div>
-                            <Field label="Body" layout="stacked">
+                            <Field label="Body" layout="stacked" readOnly={!canEdit}>
                                 <RichTextEditor name="body" value={body} onChange={change(setBody)} minRows={8} />
                             </Field>
                         </section>
@@ -236,18 +258,22 @@ export function CmsNewsEditor({ article }: { article?: NewsArticle }) {
                             <div className={styles.sectionHead}>
                                 <h3>Publishing</h3>
                             </div>
-                            <Switch
-                                checked={published}
-                                onChange={change(setPublished)}
-                                description={published ? "Saving puts the change live right away." : "Only visible in the admin until you publish."}
-                            >
-                                Published
-                            </Switch>
+                            {canPublish && (
+                                <Switch
+                                    checked={published}
+                                    onChange={change(setPublished)}
+                                    description={
+                                        published ? "Saving puts the change live right away." : "Only visible in the admin until you publish."
+                                    }
+                                >
+                                    Published
+                                </Switch>
+                            )}
                             <KeyValueList
                                 items={[
                                     { key: "Author", value: article?.author ?? "Max Mustermann" },
-                                    { key: "Scope", value: "Austria · German" },
-                                    { key: "Shown on", value: <a href="#page-tree/newsroom">Newsroom</a> },
+                                    { key: "Scope", value: formatSite(site) },
+                                    ...(canOpen("page-tree") ? [{ key: "Shown on", value: <a href="#page-tree/newsroom">Newsroom</a> }] : []),
                                 ]}
                             />
                         </section>

@@ -61,6 +61,8 @@ import {
     updatePages,
     withDescendantIds,
 } from "./pageTreeState";
+import { useCmsAccess } from "./users/CmsAccessContext";
+import { formatSite } from "./users/contentScope";
 
 const statusFilters: { value: ContentStatus | "all"; label: string }[] = [
     { value: "all", label: "All" },
@@ -70,8 +72,6 @@ const statusFilters: { value: ContentStatus | "all"; label: string }[] = [
 ];
 
 const statusLabels: Record<ContentStatus, string> = { published: "Published", unpublished: "Unpublished", archived: "Archived" };
-
-const otherScopes = ["Germany · German", "Switzerland · German", "Switzerland · French"];
 
 function statusOf(page: TreeNode): ContentStatus {
     return page.status === "archived" || page.status === "unpublished" ? page.status : "published";
@@ -109,6 +109,9 @@ interface PageActions {
     onMenuVisibilityChange: (page: SitePage, hiddenInMenu: boolean) => void;
     onDelete: (page: SitePage) => void;
     copiedCount: number;
+    canEdit: boolean;
+    canPublish: boolean;
+    canDelete: boolean;
     /** The home page stays at the top of the site: it can't be moved, archived or deleted. */
     homePageId: string | undefined;
 }
@@ -125,17 +128,24 @@ function PageActionsMenu({ page, actions, trigger, onShowDetail }: PageActionsMe
     const [open, setOpen] = useState(false);
     const status = statusOf(page);
     const isHomePage = page.id === actions.homePageId;
+    const { canEdit, canPublish, canDelete } = actions;
     return (
         <Menu open={open} onOpenChange={setOpen} placement="bottom-end" trigger={trigger}>
             <MenuGroup label={page.label}>
-                <MenuLinkItem label="Edit" icon={<Icon name="edit" />} href={`#page-tree/${page.id}`} />
+                <MenuLinkItem
+                    label={canEdit ? "Edit" : "Open"}
+                    icon={<Icon name={canEdit ? "edit" : "arrow-right"} />}
+                    href={`#page-tree/${page.id}`}
+                />
                 {onShowDetail != null && <MenuItem label="Details" icon={<Icon name="info" />} onClick={() => onShowDetail(page)} />}
-                <MenuItem label="Settings…" icon={<Icon name="gear" />} onClick={() => actions.onSettings(page)} />
+                {canEdit && <MenuItem label="Settings…" icon={<Icon name="gear" />} onClick={() => actions.onSettings(page)} />}
                 <MenuItem label="Preview" icon={<Icon name="eye" />} onClick={() => actions.onPreview(page)} />
-                <MenuItem label="Add subpage" icon={<Icon name="plus" />} onClick={() => actions.onAddSubpage(page)} />
-                {!isHomePage && <MenuItem label="Duplicate" icon={<Icon name="duplicate" />} onClick={() => actions.onDuplicate(page)} />}
-                {!isHomePage && <MenuItem label="Copy" icon={<Icon name="copy" />} keyboardShortcut="mod+c" onClick={() => actions.onCopy(page)} />}
-                {actions.copiedCount > 0 && (
+                {canEdit && <MenuItem label="Add subpage" icon={<Icon name="plus" />} onClick={() => actions.onAddSubpage(page)} />}
+                {canEdit && !isHomePage && <MenuItem label="Duplicate" icon={<Icon name="duplicate" />} onClick={() => actions.onDuplicate(page)} />}
+                {canEdit && !isHomePage && (
+                    <MenuItem label="Copy" icon={<Icon name="copy" />} keyboardShortcut="mod+c" onClick={() => actions.onCopy(page)} />
+                )}
+                {canEdit && actions.copiedCount > 0 && (
                     <MenuItem
                         label={`Paste (${actions.copiedCount})`}
                         icon={<Icon name="paste-add" />}
@@ -143,21 +153,24 @@ function PageActionsMenu({ page, actions, trigger, onShowDetail }: PageActionsMe
                         onClick={() => actions.onPaste(page)}
                     />
                 )}
-                {!isHomePage && <MenuItem label="Move…" icon={<Icon name="page-move" />} onClick={() => actions.onMove(page)} />}
+                {canEdit && !isHomePage && <MenuItem label="Move…" icon={<Icon name="page-move" />} onClick={() => actions.onMove(page)} />}
             </MenuGroup>
-            <MenuSeparator />
-            {status === "published" && (
+            {(canPublish || (canDelete && !isHomePage)) && <MenuSeparator />}
+            {canPublish && status === "published" && (
                 <MenuItem label="Unpublish" icon={<Icon name="eye-off" />} onClick={() => actions.onStatusChange(page, "unpublished")} />
             )}
-            {status === "unpublished" && (
+            {canPublish && status === "unpublished" && (
                 <MenuItem label="Publish" icon={<Icon name="check" />} onClick={() => actions.onStatusChange(page, "published")} />
             )}
-            {status === "archived" ? (
+            {canPublish && status === "archived" && (
                 <MenuItem label="Restore" icon={<Icon name="restore" />} onClick={() => actions.onStatusChange(page, "unpublished")} />
-            ) : (
-                !isHomePage && <MenuItem label="Archive" icon={<Icon name="archive" />} onClick={() => actions.onStatusChange(page, "archived")} />
             )}
-            {!isHomePage && <MenuItem label="Delete" icon={<Icon name="trash" />} color="error" onClick={() => actions.onDelete(page)} />}
+            {canPublish && status !== "archived" && !isHomePage && (
+                <MenuItem label="Archive" icon={<Icon name="archive" />} onClick={() => actions.onStatusChange(page, "archived")} />
+            )}
+            {canDelete && !isHomePage && (
+                <MenuItem label="Delete" icon={<Icon name="trash" />} color="error" onClick={() => actions.onDelete(page)} />
+            )}
         </Menu>
     );
 }
@@ -200,7 +213,20 @@ function PageStatusMenu({ page, isHomePage, onChange }: { page: SitePage; isHome
     );
 }
 
+/** The status at the end of a tree row for users who may not change it. */
+function PageStatusLabel({ page }: { page: SitePage }) {
+    const status = statusOf(page);
+    return (
+        <span className={styles.statusLabel} role="img" aria-label={`Status of “${page.label}”: ${statusLabels[status]}`}>
+            <StatusIndicator status={status} decorative />
+            <span className={styles.statusText}>{statusLabels[status]}</span>
+        </span>
+    );
+}
+
 function PageDetail({ page, pages, actions }: { page: SitePage; pages: SitePage[]; actions: PageActions }) {
+    const { canOpen } = useCmsAccess();
+    const { canEdit, canPublish } = actions;
     const trail = findTrail(pages, page.id) ?? [];
     const isLink = page.type === "link";
     const status = statusOf(page);
@@ -227,38 +253,44 @@ function PageDetail({ page, pages, actions }: { page: SitePage; pages: SitePage[
                     <CopyField value={isLink ? (page.path ?? "") : `example.com${page.path ?? ""}`} />
                 </div>
                 <div className={styles.detailActions}>
-                    <Button startIcon={<Icon name="edit" />} href={`#page-tree/${page.id}`}>
-                        Edit
+                    <Button startIcon={<Icon name={canEdit ? "edit" : "arrow-right"} />} href={`#page-tree/${page.id}`}>
+                        {canEdit ? "Edit" : "Open"}
                     </Button>
                     <Button variant="outlined" color="secondary" startIcon={<Icon name="eye" />} onClick={() => actions.onPreview(page)}>
                         Preview
                     </Button>
-                    <Button variant="outlined" color="secondary" startIcon={<Icon name="gear" />} onClick={() => actions.onSettings(page)}>
-                        Settings
-                    </Button>
+                    {canEdit && (
+                        <Button variant="outlined" color="secondary" startIcon={<Icon name="gear" />} onClick={() => actions.onSettings(page)}>
+                            Settings
+                        </Button>
+                    )}
                 </div>
-                <Switch
-                    checked={status === "published"}
-                    disabled={status === "archived"}
-                    onChange={(published) => actions.onStatusChange(page, published ? "published" : "unpublished")}
-                    description={
-                        status === "published"
-                            ? "Live at the address above."
-                            : status === "archived"
-                              ? "Archived – restore it first."
-                              : "Only visible in the admin."
-                    }
-                >
-                    Published
-                </Switch>
-                <Switch
-                    checked={page.hiddenInMenu !== true}
-                    onChange={(shown) => actions.onMenuVisibilityChange(page, !shown)}
-                    description={page.hiddenInMenu === true ? "Reachable only by its address." : "Listed in the main navigation."}
-                >
-                    Show in menu
-                </Switch>
-                {status === "archived" && (
+                {canPublish && (
+                    <Switch
+                        checked={status === "published"}
+                        disabled={status === "archived"}
+                        onChange={(published) => actions.onStatusChange(page, published ? "published" : "unpublished")}
+                        description={
+                            status === "published"
+                                ? "Live at the address above."
+                                : status === "archived"
+                                  ? "Archived – restore it first."
+                                  : "Only visible in the admin."
+                        }
+                    >
+                        Published
+                    </Switch>
+                )}
+                {canEdit && (
+                    <Switch
+                        checked={page.hiddenInMenu !== true}
+                        onChange={(shown) => actions.onMenuVisibilityChange(page, !shown)}
+                        description={page.hiddenInMenu === true ? "Reachable only by its address." : "Listed in the main navigation."}
+                    >
+                        Show in menu
+                    </Switch>
+                )}
+                {canPublish && status === "archived" && (
                     <Button
                         variant="outlined"
                         color="secondary"
@@ -273,6 +305,7 @@ function PageDetail({ page, pages, actions }: { page: SitePage; pages: SitePage[
                 <KeyValueList
                     items={[
                         { key: "Status", value: <StatusIndicator status={status} /> },
+                        ...(canEdit ? [] : [{ key: "In menu", value: page.hiddenInMenu === true ? "Hidden" : "Shown" }]),
                         { key: "Template", value: isLink ? "External link" : (page.template ?? "Content page") },
                         {
                             key: "Changed",
@@ -286,7 +319,7 @@ function PageDetail({ page, pages, actions }: { page: SitePage; pages: SitePage[
                         { key: "Subpages", value: countDescendants(page) },
                     ]}
                 />
-                {page.id === "newsroom" && (
+                {page.id === "newsroom" && canOpen("news") && (
                     <LinkedContent
                         href="#news"
                         icon={<Icon name="news" />}
@@ -398,6 +431,12 @@ export function CmsPageTree() {
 
 function PageTreeEditor({ scenario }: { scenario: Scenario }) {
     const { pages, setPages, redirects, setRedirects } = useCmsSite();
+    const { can, site, sites } = useCmsAccess();
+    const canEdit = can("Page.update");
+    const canPublish = can("Page.publish");
+    const canDelete = can("Page.delete");
+    const hasBulkActions = canEdit || canPublish || canDelete;
+    const copyTargets = sites.filter((candidate) => candidate.id !== site.id && can("Page.update", candidate));
     const [moveDialog, setMoveDialog] = useState<{ key: number; open: boolean; ids: string[] }>({ key: 0, open: false, ids: [] });
     const [settingsDialog, setSettingsDialog] = useState<{ key: number; open: boolean; id: string | null }>({ key: 0, open: false, id: null });
     const [search, setSearch] = useState("");
@@ -433,7 +472,7 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
     const selected = allPages.find((page) => page.id === selectedId) ?? allPages[0];
     const settingsPage = allPages.find((page) => page.id === settingsDialog.id);
     const checkedPages = allPages.filter((page) => checkedIds.includes(page.id));
-    const showsSelectionDetail = checkedPages.length > 1 && pageDetailCheckedIds !== checkedIds;
+    const showsSelectionDetail = hasBulkActions && checkedPages.length > 1 && pageDetailCheckedIds !== checkedIds;
     const expandableIds = getExpandableTreeNodeIds(pages);
     const matchesSearch = (page: TreeNode) => page.label.toLowerCase().includes(search.trim().toLowerCase());
     const matchesStatus = (page: TreeNode, value: ContentStatus | "all") => value === "all" || statusOf(page) === value;
@@ -630,6 +669,9 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
         onDelete: (page) => deletePages([page.id]),
         copiedCount: copiedIds.filter((id) => findInTree(pages, id) != null).length,
         homePageId: pages[0]?.id,
+        canEdit,
+        canPublish,
+        canDelete,
     };
 
     const hiddenCount = checkedPages.filter((page) => page.hiddenInMenu === true).length;
@@ -648,8 +690,8 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
     }
 
     // Related actions share a menu, so the bar stays one short row
-    const bulkActions: BulkActionBarAction[] = [
-        {
+    const bulkActionCandidates: (BulkActionBarAction | false)[] = [
+        canPublish && {
             label: "Status",
             icon: <Icon name="check-circle" />,
             open: openBulkMenu === "status",
@@ -660,7 +702,7 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
                 bulkStatusItem("archived", "Archive", "archive"),
             ],
         },
-        {
+        canEdit && {
             label: "Menu",
             icon: <Icon name="list" />,
             open: openBulkMenu === "menu",
@@ -684,7 +726,7 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
                 </>
             ),
         },
-        {
+        canEdit && {
             label: "Copy",
             icon: <Icon name="copy" />,
             open: openBulkMenu === "copy",
@@ -712,29 +754,31 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
                             change(nextPages, `${describePages(copyIds.length)} duplicated, unpublished`, () => setCheckedIds(copyIds));
                         }}
                     />
-                    <MenuSubmenu label="Copy to scope" icon={<Icon name="globe" />} open={isCopyToScopeOpen} onOpenChange={setIsCopyToScopeOpen}>
-                        {otherScopes.map((scope) => (
-                            <MenuItem
-                                key={scope}
-                                label={scope}
-                                onClick={() => {
-                                    addToast({ message: `${nameOrCount(checkedPages)} copied to ${scope}, unpublished` });
-                                    setCheckedIds([]);
-                                }}
-                            />
-                        ))}
-                    </MenuSubmenu>
+                    {copyTargets.length > 0 && (
+                        <MenuSubmenu label="Copy to scope" icon={<Icon name="globe" />} open={isCopyToScopeOpen} onOpenChange={setIsCopyToScopeOpen}>
+                            {copyTargets.map((target) => (
+                                <MenuItem
+                                    key={target.id}
+                                    label={formatSite(target)}
+                                    onClick={() => {
+                                        addToast({ message: `${nameOrCount(checkedPages)} copied to ${formatSite(target)}, unpublished` });
+                                        setCheckedIds([]);
+                                    }}
+                                />
+                            ))}
+                        </MenuSubmenu>
+                    )}
                 </>
             ),
         },
-        {
+        canEdit && {
             label: "Move…",
             icon: <Icon name="page-move" />,
             disabled: includesRoot,
             disabledReason: rootStaysReason,
             onClick: () => openMoveDialog(checkedIds),
         },
-        {
+        canDelete && {
             label: "Delete",
             icon: <Icon name="trash" />,
             color: "error",
@@ -743,6 +787,7 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
             onClick: () => deletePages(checkedIds),
         },
     ];
+    const bulkActions = bulkActionCandidates.filter((action) => action !== false);
 
     const emptyTitle =
         search.trim() !== "" && statusFilter !== "all"
@@ -756,10 +801,14 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
             <TreeDetailLayout
                 header={
                     <PageHeader
-                        eyebrow={`Austria · German · ${allPages.length} pages`}
+                        eyebrow={`${formatSite(site)} · ${allPages.length} pages`}
                         title="Page tree"
                         subtitle={`${allPages.filter((page) => statusOf(page) === "unpublished").length} unpublished · ${allPages.filter((page) => statusOf(page) === "archived").length} archived`}
-                        primaryAction={{ label: "New page", icon: <Icon name="plus" />, onClick: () => openNewPageDialog(selected?.id ?? null) }}
+                        primaryAction={
+                            canEdit
+                                ? { label: "New page", icon: <Icon name="plus" />, onClick: () => openNewPageDialog(selected?.id ?? null) }
+                                : undefined
+                        }
                     />
                 }
                 toolbar={
@@ -768,17 +817,19 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
                         onSearchChange={setSearch}
                         labels={{ search: "Filter pages", searchPlaceholder: "Filter pages" }}
                         start={
-                            <Checkbox
-                                aria-label="Select all visible pages"
-                                checked={visibleIds.length > 0 && checkedVisibleCount === visibleIds.length}
-                                indeterminate={checkedVisibleCount > 0 && checkedVisibleCount < visibleIds.length}
-                                disabled={visibleIds.length === 0}
-                                onChange={(checked) =>
-                                    setCheckedIds((current) =>
-                                        checked ? [...new Set([...current, ...visibleIds])] : current.filter((id) => !visibleIds.includes(id)),
-                                    )
-                                }
-                            />
+                            hasBulkActions && (
+                                <Checkbox
+                                    aria-label="Select all visible pages"
+                                    checked={visibleIds.length > 0 && checkedVisibleCount === visibleIds.length}
+                                    indeterminate={checkedVisibleCount > 0 && checkedVisibleCount < visibleIds.length}
+                                    disabled={visibleIds.length === 0}
+                                    onChange={(checked) =>
+                                        setCheckedIds((current) =>
+                                            checked ? [...new Set([...current, ...visibleIds])] : current.filter((id) => !visibleIds.includes(id)),
+                                        )
+                                    }
+                                />
+                            )
                         }
                         actions={
                             <TreeViewExpandButtons
@@ -825,9 +876,11 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
                             title="No pages yet"
                             description="Pages you create appear here as a tree."
                             actions={
-                                <Button startIcon={<Icon name="plus" />} onClick={() => openNewPageDialog(null)}>
-                                    New page
-                                </Button>
+                                canEdit && (
+                                    <Button startIcon={<Icon name="plus" />} onClick={() => openNewPageDialog(null)}>
+                                        New page
+                                    </Button>
+                                )
                             }
                         />
                     ) : filtered && visibleIds.length === 0 ? (
@@ -859,17 +912,17 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
                             onOpen={(id) => {
                                 window.location.hash = `page-tree/${id}`;
                             }}
-                            checkable
+                            checkable={hasBulkActions}
                             checkedIds={checkedIds}
                             onCheckedChange={setCheckedIds}
-                            draggable
+                            draggable={canEdit}
                             canDrop={canDrop}
                             onMove={(move) => moveTo(movingIdsFor(move.id), move.targetId, move.position)}
                             filter={matchesFilter}
                             onKeyDown={(event) => {
                                 const id = event.target instanceof HTMLElement ? event.target.dataset.id : undefined;
                                 const page = id != null ? findInTree(pages, id) : undefined;
-                                if (page == null) {
+                                if (page == null || !canEdit) {
                                     return;
                                 }
                                 if (matchesKeyboardShortcut(event, "mod+c", apple)) {
@@ -887,22 +940,28 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
                                 }
                                 return (
                                     <>
-                                        <PageStatusMenu
-                                            page={page}
-                                            isHomePage={page.id === pageActions.homePageId}
-                                            onChange={(status) => changeStatus(page, status)}
-                                        />
+                                        {canPublish ? (
+                                            <PageStatusMenu
+                                                page={page}
+                                                isHomePage={page.id === pageActions.homePageId}
+                                                onChange={(status) => changeStatus(page, status)}
+                                            />
+                                        ) : (
+                                            <PageStatusLabel page={page} />
+                                        )}
                                         <span className={styles.rowButtons}>
-                                            <IconButton
-                                                aria-label="Add subpage"
-                                                variant="text"
-                                                color="secondary"
-                                                size="small"
-                                                className={styles.addSubpage}
-                                                onClick={() => pageActions.onAddSubpage(page)}
-                                            >
-                                                <Icon name="plus" />
-                                            </IconButton>
+                                            {canEdit && (
+                                                <IconButton
+                                                    aria-label="Add subpage"
+                                                    variant="text"
+                                                    color="secondary"
+                                                    size="small"
+                                                    className={styles.addSubpage}
+                                                    onClick={() => pageActions.onAddSubpage(page)}
+                                                >
+                                                    <Icon name="plus" />
+                                                </IconButton>
+                                            )}
                                             <PageActionsMenu
                                                 page={page}
                                                 actions={pageActions}
@@ -921,7 +980,7 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
                     )}
                 </ScenarioContent>
             </TreeDetailLayout>
-            <BulkActionBar count={checkedIds.length} onClear={() => setCheckedIds([])} actions={bulkActions} />
+            {hasBulkActions && <BulkActionBar count={checkedIds.length} onClear={() => setCheckedIds([])} actions={bulkActions} />}
             <NewPageDialog
                 key={newPageDialog.key}
                 open={newPageDialog.open}

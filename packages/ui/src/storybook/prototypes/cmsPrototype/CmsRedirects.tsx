@@ -29,6 +29,8 @@ import { type DefaultTableFeatures, useTable } from "../../../table/table/useTab
 import { PageTypeShell } from "../../pageTypes/PageTypeShell";
 import styles from "./cmsPrototype.module.scss";
 import { type Redirect, useCmsSite } from "./CmsSiteContext";
+import { useCmsAccess } from "./users/CmsAccessContext";
+import { formatSite } from "./users/contentScope";
 
 const typeLabels: Record<Redirect["type"], string> = { automatic: "Automatic", manual: "Manual" };
 
@@ -102,10 +104,14 @@ const columns = columnHelper.columns([
     }),
     columnHelper.display({ ...actionsColumn(), cell: ({ row }) => <RedirectActionsCell row={row} /> }),
 ]);
+// Without the right to change redirects, there is nothing to select them for and no action
+const readOnlyColumns = columns.slice(1, -1);
 
 /** The redirects of the scope, with the ones the page tree creates when pages move. */
 export function CmsRedirects() {
     const { redirects, setRedirects } = useCmsSite();
+    const { can, site } = useCmsAccess();
+    const canEdit = can("Redirect.update");
     const [globalFilter, setGlobalFilter] = useState("");
     const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
     const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
@@ -113,7 +119,7 @@ export function CmsRedirects() {
     const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 10 });
 
     const table = useTable({
-        columns,
+        columns: canEdit ? columns : readOnlyColumns,
         data: redirects,
         getRowId: (redirect) => redirect.id,
         state: { globalFilter, columnFilters, rowSelection, sorting, pagination },
@@ -143,8 +149,8 @@ export function CmsRedirects() {
                     <PageHeader
                         eyebrow="Project"
                         title="Redirects"
-                        subtitle={`${redirects.length} redirects in Austria · German`}
-                        primaryAction={{ label: "New redirect", icon: <Icon name="plus" /> }}
+                        subtitle={`${redirects.length} redirects in ${formatSite(site)}`}
+                        primaryAction={canEdit ? { label: "New redirect", icon: <Icon name="plus" /> } : undefined}
                     />
                 }
                 toolbar={
@@ -197,11 +203,13 @@ export function CmsRedirects() {
                         }
                     />
                 </Panel>
-                <BulkActionBar
-                    count={Object.keys(rowSelection).length}
-                    onClear={() => setRowSelection({})}
-                    actions={[{ label: "Delete", icon: <Icon name="trash" />, onClick: deleteSelected }]}
-                />
+                {canEdit && (
+                    <BulkActionBar
+                        count={Object.keys(rowSelection).length}
+                        onClear={() => setRowSelection({})}
+                        actions={[{ label: "Delete", icon: <Icon name="trash" />, onClick: deleteSelected }]}
+                    />
+                )}
             </ListLayout>
         </PageTypeShell>
     );

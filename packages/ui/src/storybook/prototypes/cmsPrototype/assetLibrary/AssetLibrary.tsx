@@ -36,6 +36,7 @@ import { Tooltip } from "../../../../components/tooltip/Tooltip";
 import { PageTypeShell } from "../../../pageTypes/PageTypeShell";
 import { landscapeImage } from "../../../sampleImages";
 import { ScenarioContent, useScenario } from "../../../scenario";
+import { useCmsAccess } from "../users/CmsAccessContext";
 import styles from "./assetLibrary.module.scss";
 import {
     getLibrarySort,
@@ -140,6 +141,9 @@ export function AssetLibrary() {
     const { assets, setAssets, folders, location, setLocation, addToast } = useAssetLibrary();
     const scenario = useScenario();
     const actions = useLibraryActions();
+    const { can } = useCmsAccess();
+    const canEdit = can("Asset.update");
+    const canDelete = can("Asset.delete");
     const [selectedIds, setSelectedIds] = useState<string[]>([]);
     const [renamingId, setRenamingId] = useState<string | null>(null);
     const [draggingIds, setDraggingIds] = useState<string[]>([]);
@@ -174,7 +178,8 @@ export function AssetLibrary() {
     const currentFolderName = currentFolder?.name ?? "Assets";
     // Files always live in a folder, so uploads at the top level go into Imagery
     const uploadFolderId = location.folderId ?? "imagery";
-    const acceptsUploads = mode === "folder" || mode === "flat";
+    const showsFolder = mode === "folder" || mode === "flat";
+    const acceptsUploads = canEdit && showsFolder;
 
     const activeAssets = assets.filter((asset) => !asset.archived);
     const archivedCount = assets.length - activeAssets.length;
@@ -203,7 +208,7 @@ export function AssetLibrary() {
     }
 
     function createFolder() {
-        if (!acceptsUploads) {
+        if (!showsFolder) {
             openFolder(location.folderId);
         }
         const id = actions.createFolder(location.folderId);
@@ -304,11 +309,15 @@ export function AssetLibrary() {
                 selection.toggle(item.id);
             } else if (event.key === "Enter") {
                 event.preventDefault();
-                setRenamingId(item.id);
+                if (canEdit) {
+                    setRenamingId(item.id);
+                } else {
+                    actions.open(item);
+                }
             } else if (mod && event.key.toLowerCase() === "o") {
                 event.preventDefault();
                 actions.open(item);
-            } else if (mod && event.key === "Backspace") {
+            } else if (canDelete && mod && event.key === "Backspace") {
                 event.preventDefault();
                 actions.remove(handlers.getMenuTargets(item));
             }
@@ -339,6 +348,8 @@ export function AssetLibrary() {
             },
         },
         folders,
+        canEdit,
+        canDelete,
         renamingId,
         onRenameEnd: (item, name) => {
             if (name != null) {
@@ -449,7 +460,13 @@ export function AssetLibrary() {
         if (location.kind != null) {
             return <EmptyState icon={<Icon name="folder" />} title={`No ${kindLabel} in here`} />;
         }
-        return <EmptyState icon={<Icon name="folder" />} title="This folder is empty" description="Drag files here or upload them." />;
+        return (
+            <EmptyState
+                icon={<Icon name="folder" />}
+                title="This folder is empty"
+                description={canEdit ? "Drag files here or upload them." : undefined}
+            />
+        );
     }
 
     function renderFlatGroups() {
@@ -536,8 +553,10 @@ export function AssetLibrary() {
                     }
                     title="Assets"
                     subtitle={`${activeAssets.length} files in ${folders.length} folders, ${archivedCount} archived`}
-                    secondaryActions={[{ label: "New folder", icon: <Icon name="folder-add" />, onClick: createFolder }]}
-                    primaryAction={{ label: "Upload", icon: <Icon name="cloud-upload" />, onClick: () => uploadInputRef.current?.click() }}
+                    secondaryActions={canEdit ? [{ label: "New folder", icon: <Icon name="folder-add" />, onClick: createFolder }] : []}
+                    primaryAction={
+                        canEdit ? { label: "Upload", icon: <Icon name="cloud-upload" />, onClick: () => uploadInputRef.current?.click() } : undefined
+                    }
                 />
                 <input
                     ref={uploadInputRef}
@@ -867,7 +886,7 @@ export function AssetLibrary() {
                                     count={selectedIds.length}
                                     onClear={selection.clear}
                                     actions={[
-                                        {
+                                        canEdit && {
                                             label: "Move",
                                             icon: <Icon name="move" />,
                                             open: bulkMoveOpen,
@@ -881,24 +900,25 @@ export function AssetLibrary() {
                                             ),
                                         },
                                         { label: "Download", icon: <Icon name="download" />, onClick: () => actions.download(selectedItems) },
-                                        location.smartFilter === "archived"
-                                            ? {
-                                                  label: "Restore",
-                                                  icon: <Icon name="restore" />,
-                                                  onClick: () => handlers.menuActions.setArchived(selectedItems, false),
-                                              }
-                                            : {
-                                                  label: "Archive",
-                                                  icon: <Icon name="archive" />,
-                                                  onClick: () => handlers.menuActions.setArchived(selectedItems, true),
-                                              },
-                                        {
+                                        canEdit &&
+                                            (location.smartFilter === "archived"
+                                                ? {
+                                                      label: "Restore",
+                                                      icon: <Icon name="restore" />,
+                                                      onClick: () => handlers.menuActions.setArchived(selectedItems, false),
+                                                  }
+                                                : {
+                                                      label: "Archive",
+                                                      icon: <Icon name="archive" />,
+                                                      onClick: () => handlers.menuActions.setArchived(selectedItems, true),
+                                                  }),
+                                        canDelete && {
                                             label: "Delete",
                                             icon: <Icon name="trash" />,
-                                            color: "error",
+                                            color: "error" as const,
                                             onClick: () => handlers.menuActions.remove(selectedItems),
                                         },
-                                    ]}
+                                    ].filter((action) => action !== false)}
                                 />
                             )}
                         </LibraryItemContext.Provider>

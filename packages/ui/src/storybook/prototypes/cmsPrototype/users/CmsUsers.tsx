@@ -21,6 +21,7 @@ import { TableRow } from "../../../../components/table/TableRow";
 import { TableRowLink } from "../../../../components/table/TableRowLink";
 import { PageTypeShell } from "../../../pageTypes/PageTypeShell";
 import { usePrototypeNavigation } from "../../../pageTypes/prototypeNavigation";
+import { useCanImpersonate, useCmsAccess } from "./CmsAccessContext";
 import { useCmsUsers } from "./CmsUsersContext";
 import { formatScopeShort } from "./contentScope";
 import { ImpersonateDialog } from "./ImpersonateDialog";
@@ -81,16 +82,19 @@ function UserActionsCell({ user, onImpersonate }: { user: CmsUser; onImpersonate
     const [open, setOpen] = useState(false);
     const prototype = usePrototypeNavigation();
     const blocker = getImpersonationBlocker(user);
+    const canImpersonate = useCanImpersonate();
     return (
         <TableActionsCell label={`Actions for ${user.name}`} open={open} onOpenChange={setOpen}>
             <MenuItem label="Roles and rights" icon={<Icon name="key" />} onClick={() => prototype?.navigate(`users/${user.id}`)} />
-            <MenuItem
-                label={`View as ${user.name.split(" ")[0]}`}
-                icon={<Icon name="impersonate" />}
-                disabled={blocker != null}
-                disabledReason={blocker}
-                onClick={onImpersonate}
-            />
+            {canImpersonate && (
+                <MenuItem
+                    label={`View as ${user.name.split(" ")[0]}`}
+                    icon={<Icon name="impersonate" />}
+                    disabled={blocker != null}
+                    disabledReason={blocker}
+                    onClick={onImpersonate}
+                />
+            )}
         </TableActionsCell>
     );
 }
@@ -104,6 +108,7 @@ const sourceFilters: { value: UserSource | "all"; label: string }[] = [
 /** The users of the project, with their roles and where they are managed. */
 export function CmsUsers() {
     const { users } = useCmsUsers();
+    const { can } = useCmsAccess();
     const [search, setSearch] = useState("");
     const [source, setSource] = useState<UserSource | "all">("all");
     const [roleId, setRoleId] = useState<string | null>(null);
@@ -138,7 +143,9 @@ export function CmsUsers() {
                         title="Users"
                         subtitle={`${users.length} users · ${entraCount} from Microsoft Entra ID`}
                         secondaryActions={[{ label: "Roles", icon: <Icon name="key" />, onClick: () => setRolesOpen(true) }]}
-                        primaryAction={{ label: "Invite user", icon: <Icon name="plus" />, onClick: () => setInviteOpen(true) }}
+                        primaryAction={
+                            can("User.manage") ? { label: "Invite user", icon: <Icon name="plus" />, onClick: () => setInviteOpen(true) } : undefined
+                        }
                     />
                 }
                 toolbar={

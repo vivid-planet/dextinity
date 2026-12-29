@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -50,6 +50,45 @@ const phoneDimensions: ScopeSwitcherDimension[] = [
     },
 ];
 
+const scopes = [
+    ["at", "de"],
+    ["ch", "fr"],
+];
+
+describe("ScopeSwitcher with limited scopes", () => {
+    it("leaves out options without a scope and takes the closest scope when the other values don't fit", () => {
+        const onChange = vi.fn();
+        render(<ScopeSwitcher dimensions={phoneDimensions} scopes={scopes} value={["at", "de"]} onChange={onChange} open onOpenChange={vi.fn()} />);
+
+        expect(screen.getAllByRole("radio").map((option) => option.textContent)).toEqual(["Austria", "Switzerland", "German"]);
+        act(() => screen.getByRole("radio", { name: "Switzerland" }).click());
+        expect(onChange).toHaveBeenCalledExactlyOnceWith(["ch", "fr"]);
+    });
+
+    it("finds only the scopes in the search and the recent ones", () => {
+        const recent = [
+            ["ch", "fr"],
+            ["ch", "de"],
+        ];
+        render(
+            <ScopeSwitcher
+                dimensions={phoneDimensions}
+                scopes={scopes}
+                recent={recent}
+                value={["at", "de"]}
+                onChange={vi.fn()}
+                open
+                onOpenChange={vi.fn()}
+            />,
+        );
+
+        expect(screen.getByRole("group", { name: "Recent" }).querySelectorAll("button")).toHaveLength(1);
+        fireEvent.change(screen.getByRole("searchbox"), { target: { value: "sw" } });
+        expect(screen.getByRole("button", { name: "Switzerland · French" })).toBeTruthy();
+        expect(screen.queryByRole("button", { name: "Switzerland · German" })).toBeNull();
+    });
+});
+
 function phoneMatchMedia(query: string) {
     return {
         matches: query === "(width < 600px)",
@@ -80,6 +119,18 @@ describe("ScopeSwitcher on phones", () => {
         expect(onChange).toHaveBeenCalledExactlyOnceWith(["ch", "fr"]);
         expect(onOpenChange).toHaveBeenCalledWith(false);
     });
+
+    it("shows only the options that exist together with the picked ones", () => {
+        vi.stubGlobal("matchMedia", phoneMatchMedia);
+        const onChange = vi.fn();
+        render(<ScopeSwitcher dimensions={phoneDimensions} scopes={scopes} value={["at", "de"]} onChange={onChange} open onOpenChange={vi.fn()} />);
+
+        act(() => screen.getByRole("button", { name: "Switzerland" }).click());
+        expect(screen.queryByRole("button", { name: "German" })).toBeNull();
+        act(() => screen.getByRole("button", { name: "French" }).click());
+        expect(onChange).toHaveBeenCalledExactlyOnceWith(["ch", "fr"]);
+    });
+
     it("starts a reopened picker from the scope picked last", () => {
         vi.stubGlobal("matchMedia", phoneMatchMedia);
         function StatefulScopeSwitcher() {

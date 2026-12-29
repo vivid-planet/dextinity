@@ -21,6 +21,8 @@ import { Textarea } from "../../../../components/textarea/Textarea";
 import { Tooltip } from "../../../../components/tooltip/Tooltip";
 import { PageTypeShell } from "../../../pageTypes/PageTypeShell";
 import { usePrototypeNavigation } from "../../../pageTypes/prototypeNavigation";
+import { useCmsAccess } from "../users/CmsAccessContext";
+import { ViewOnlyChip } from "../ViewOnlyChip";
 import styles from "./assetDetail.module.scss";
 import { useAssetLibrary } from "./AssetLibraryContext";
 import {
@@ -139,10 +141,12 @@ function Media({
     asset,
     draft,
     onFocalPointChange,
+    readOnly = false,
 }: {
     asset: LibraryAsset;
     draft: Draft;
     onFocalPointChange: (point: Draft["focalPoint"]) => void;
+    readOnly?: boolean;
 }) {
     if (asset.kind === "document") {
         return <DocumentMedia asset={asset} />;
@@ -179,6 +183,7 @@ function Media({
                 alt={draft.alt}
                 value={draft.focalPoint}
                 onChange={onFocalPointChange}
+                readOnly={readOnly}
                 auto={draft.focalPointAuto}
                 ratios={[]}
                 slotProps={{
@@ -206,11 +211,13 @@ function SettingsTab({
     draft,
     change,
     onFieldAction,
+    readOnly = false,
 }: {
     asset: LibraryAsset;
     draft: Draft;
     change: (changes: Partial<Draft>) => void;
     onFieldAction: (field: "alt" | "title", action: "translate" | "improve") => void;
+    readOnly?: boolean;
 }) {
     const isImage = asset.kind === "image";
     const altMissing = draft.alt.trim() === "";
@@ -218,6 +225,7 @@ function SettingsTab({
         <div className={styles.fields}>
             {isImage && (
                 <Field
+                    readOnly={readOnly}
                     label="Alt text"
                     state={altMissing ? "warning" : undefined}
                     description={
@@ -226,28 +234,42 @@ function SettingsTab({
                             : "Describes the image for screen readers and search engines. Per language."
                     }
                     actions={
-                        <TextFieldActions onTranslate={() => onFieldAction("alt", "translate")} onImprove={() => onFieldAction("alt", "improve")} />
+                        !readOnly && (
+                            <TextFieldActions
+                                onTranslate={() => onFieldAction("alt", "translate")}
+                                onImprove={() => onFieldAction("alt", "improve")}
+                            />
+                        )
                     }
                 >
                     <Textarea name="alt" rows={3} value={draft.alt} onChange={(event) => change({ alt: event.target.value })} />
                 </Field>
             )}
             <Field
+                readOnly={readOnly}
                 label="Title"
                 actions={
-                    <TextFieldActions onTranslate={() => onFieldAction("title", "translate")} onImprove={() => onFieldAction("title", "improve")} />
+                    !readOnly && (
+                        <TextFieldActions
+                            onTranslate={() => onFieldAction("title", "translate")}
+                            onImprove={() => onFieldAction("title", "improve")}
+                        />
+                    )
                 }
             >
                 <Input name="title" placeholder="Optional" value={draft.title} onChange={(event) => change({ title: event.target.value })} />
             </Field>
             {isImage && (
                 <Field
+                    readOnly={readOnly}
                     label="Focal point"
                     layout="group"
                     description={
-                        draft.focalPointAuto
-                            ? "Detects the subject. Click into the image to choose yourself."
-                            : "Clicking or dragging in the image sets the point."
+                        readOnly
+                            ? undefined
+                            : draft.focalPointAuto
+                              ? "Detects the subject. Click into the image to choose yourself."
+                              : "Clicking or dragging in the image sets the point."
                     }
                 >
                     <SegmentedControl
@@ -263,7 +285,7 @@ function SettingsTab({
                 </Field>
             )}
             {isImage && (
-                <Field label="Crop" layout="group" description="Applies when the image is used without a fixed format.">
+                <Field readOnly={readOnly} label="Crop" layout="group" description="Applies when the image is used without a fixed format.">
                     <SegmentedControl<AssetCrop>
                         value={draft.crop}
                         onChange={(crop) => change({ crop })}
@@ -276,7 +298,7 @@ function SettingsTab({
                     />
                 </Field>
             )}
-            <Field label="AI-generated" layout="group" description="Labeled under the EU AI Act, Art. 50. Shown on the website.">
+            <Field readOnly={readOnly} label="AI-generated" layout="group" description="Labeled under the EU AI Act, Art. 50. Shown on the website.">
                 <SegmentedControl
                     value={draft.aiGenerated ? "yes" : "no"}
                     onChange={(value) => change({ aiGenerated: value === "yes" })}
@@ -286,7 +308,7 @@ function SettingsTab({
                     ]}
                 />
             </Field>
-            <Field label="Copyright">
+            <Field readOnly={readOnly} label="Copyright">
                 <Input name="copyright" value={draft.copyright} onChange={(event) => change({ copyright: event.target.value })} />
             </Field>
         </div>
@@ -391,6 +413,8 @@ function DuplicatesTab({ duplicates }: { duplicates: LibraryAsset[] }) {
 export function AssetDetail({ assetId }: { assetId: string }) {
     const { assets, folders, updateAsset, addToast, undoToast, setLocation } = useAssetLibrary();
     const actions = useLibraryActions();
+    const { can } = useCmsAccess();
+    const canEdit = can("Asset.update");
 
     // The path leads to that folder in the library; leaving with unsaved changes still asks first
     function openInLibrary(folderId: string | null) {
@@ -497,7 +521,7 @@ export function AssetDetail({ assetId }: { assetId: string }) {
                         />
                     }
                     title={draft.name}
-                    onTitleChange={(name) => change({ name })}
+                    onTitleChange={canEdit ? (name) => change({ name }) : undefined}
                     labels={{ titleInput: "File name" }}
                     status={
                         (draft.aiGenerated || asset.archived) && (
@@ -508,15 +532,15 @@ export function AssetDetail({ assetId }: { assetId: string }) {
                         )
                     }
                     subtitle={meta.join(" · ")}
-                    actionStatus={<SaveState state={dirty ? "dirty" : saveState} />}
+                    actionStatus={canEdit ? <SaveState state={dirty ? "dirty" : saveState} /> : <ViewOnlyChip />}
                     secondaryActions={[
                         { label: "Download", icon: <Icon name="download" />, onClick: () => actions.download([item]) },
-                        {
+                        canEdit && {
                             label: "Replace file …",
                             icon: <Icon name="swap" />,
                             onClick: () => addToast({ message: "Replacing keeps the usages and the focal point", color: "info" }),
                         },
-                        {
+                        canEdit && {
                             label: "Move …",
                             icon: <Icon name="folder" />,
                             submenu: (
@@ -527,43 +551,54 @@ export function AssetDetail({ assetId }: { assetId: string }) {
                                 />
                             ),
                         },
-                        asset.archived
-                            ? {
-                                  label: "Restore",
-                                  icon: <Icon name="restore" />,
-                                  separatorBefore: true,
-                                  onClick: () => actions.setArchived([item], false),
-                              }
-                            : {
-                                  label: "Archive",
-                                  icon: <Icon name="archive" />,
-                                  separatorBefore: true,
-                                  onClick: () => actions.setArchived([item], true),
-                              },
-                        {
+                        canEdit &&
+                            (asset.archived
+                                ? {
+                                      label: "Restore",
+                                      icon: <Icon name="restore" />,
+                                      separatorBefore: true,
+                                      onClick: () => actions.setArchived([item], false),
+                                  }
+                                : {
+                                      label: "Archive",
+                                      icon: <Icon name="archive" />,
+                                      separatorBefore: true,
+                                      onClick: () => actions.setArchived([item], true),
+                                  }),
+                        can("Asset.delete") && {
                             label: "Delete …",
                             icon: <Icon name="trash" />,
-                            color: "error",
+                            color: "error" as const,
+                            separatorBefore: !canEdit,
                             onClick: () =>
                                 actions.remove([item], () => {
                                     prototype?.setLeaveGuard?.(null);
                                     prototype?.navigate("assets");
                                 }),
                         },
-                    ]}
-                    primaryAction={{
-                        label: "Save",
-                        icon: <Icon name="check" />,
-                        disabled: !dirty,
-                        onClick: save,
-                        tooltip: "Save, applies to all scopes",
-                        keyboardShortcut: "mod+s",
-                    }}
+                    ].filter((action) => action !== false)}
+                    primaryAction={
+                        canEdit
+                            ? {
+                                  label: "Save",
+                                  icon: <Icon name="check" />,
+                                  disabled: !dirty,
+                                  onClick: save,
+                                  tooltip: "Save, applies to all scopes",
+                                  keyboardShortcut: "mod+s",
+                              }
+                            : undefined
+                    }
                 />
                 <div className={styles.body}>
                     <div className={styles.mediaColumn}>
                         <Panel className={styles.mediaCard}>
-                            <Media asset={asset} draft={draft} onFocalPointChange={(focalPoint) => change({ focalPoint, focalPointAuto: false })} />
+                            <Media
+                                asset={asset}
+                                draft={draft}
+                                onFocalPointChange={(focalPoint) => change({ focalPoint, focalPointAuto: false })}
+                                readOnly={!canEdit}
+                            />
                         </Panel>
                         {asset.kind === "image" && <CropPreviews asset={asset} draft={draft} />}
                     </div>
@@ -576,7 +611,9 @@ export function AssetDetail({ assetId }: { assetId: string }) {
                                 {
                                     value: "settings",
                                     label: "Settings",
-                                    panel: <SettingsTab asset={asset} draft={draft} change={change} onFieldAction={fieldAction} />,
+                                    panel: (
+                                        <SettingsTab asset={asset} draft={draft} change={change} onFieldAction={fieldAction} readOnly={!canEdit} />
+                                    ),
                                 },
                                 { value: "info", label: "Info", panel: <InfoTab asset={asset} /> },
                                 { value: "usages", label: "Usages", count: asset.usages.length || undefined, panel: <UsagesTab asset={asset} /> },

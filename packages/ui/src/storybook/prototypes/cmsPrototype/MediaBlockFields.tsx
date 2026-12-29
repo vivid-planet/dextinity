@@ -63,6 +63,7 @@ export function AssetDropArea({
     /** Whether the website shows the block only with this file. */
     isNeeded?: boolean;
     onDrop: () => void;
+    /** The field the file is dropped on. */
     children: ReactNode;
 }) {
     const [isOver, setIsOver] = useState(false);

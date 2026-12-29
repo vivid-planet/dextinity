@@ -3,12 +3,14 @@ import type { ReactNode } from "react";
 import type { BlockPickerCategory } from "../../../components/blockPicker/BlockPicker";
 import { Icon } from "../../../components/icon/Icon";
 import type { IconName } from "../../../components/icon/iconRegistry";
+import { findImage } from "./blockAssets";
 import { completeCallToAction, createCallToActionFields, linkPrefix, missingCallToAction, validateCallToAction } from "./callToActionBlock";
+import type { Asset } from "./cmsData";
 import { columnCount, columnLayout, defaultColumnLayouts } from "./columnsBlock";
 import { anchorNameError, createContentGroupFields, groupMediaPrefix, groupSummary, groupThumbnail, validateContentGroup } from "./contentGroupBlock";
 import { pickFields, prefixFields } from "./fieldPrefix";
 import { groupAnchorPrefix, linkKeys, linkSummary } from "./linkBlock";
-import { createMediaFields, mediaSummary, mediaThumbnail, missingMedia, validateMedia } from "./mediaBlock";
+import { activeMediaType, createMediaFields, mediaSourceKeys, mediaSummary, mediaThumbnail, missingMedia, validateMedia } from "./mediaBlock";
 import { bulletList, paragraphs, plainText } from "./richText";
 
 export type PageBlockType =
@@ -530,6 +532,23 @@ export function blockThumbnail(block: PageBlock): string | undefined {
     return undefined;
 }
 
+/** The first image the website shows on the page, which shared links use unless the page sets another one. */
+export function firstImage(blocks: PageBlock[]): Asset | null {
+    for (const block of blocks) {
+        if (isOnWebsite(block)) {
+            const lists = blockTypes[block.type].lists ?? [];
+            const image =
+                block.type === "media" && activeMediaType(block.fields) === "image"
+                    ? findImage(block.fields[mediaSourceKeys.image])
+                    : firstImage(lists.flatMap((list) => shownBlocks(block, list)));
+            if (image != null) {
+                return image;
+            }
+        }
+    }
+    return null;
+}
+
 export function shownBlocks(block: PageBlock, list: BlockListDefinition) {
     const blocks = block.lists[list.key] ?? [];
     return list.shownCount ? blocks.slice(0, list.shownCount(block.fields)) : blocks;
@@ -680,6 +699,19 @@ export function moveInList(blocks: PageBlock[], address: ListAddress, fromIndex:
 }
 
 /** Moves the block behind another one of its list, or to the top without one. */
+export function listBlocks(blocks: PageBlock[], { parentId, listKey }: ListAddress) {
+    if (parentId == null) {
+        return blocks;
+    }
+    return findPath(blocks, parentId)?.at(-1)?.lists[listKey] ?? [];
+}
+
+/** The blocks of a list that its parent shows, e.g. only as many columns as the layout has. */
+export function shownListBlocks(blocks: PageBlock[], address: ListAddress) {
+    const parent = address.parentId != null ? findPath(blocks, address.parentId)?.at(-1) : undefined;
+    return parent != null ? shownBlocks(parent, listDefinition(address, blocks)) : listBlocks(blocks, address);
+}
+
 export function moveAfter(blocks: PageBlock[], address: ListAddress, id: string, previousId: string | undefined) {
     return updateList(blocks, address, (list) => {
         const moved = list.find((block) => block.id === id);
@@ -698,7 +730,8 @@ export function insertIntoList(blocks: PageBlock[], address: ListAddress, index:
 
 export interface RemovedBlock {
     address: ListAddress;
-    index: number;
+    /** The ids of the list's blocks before removing, in order. */
+    orderedIds: string[];
     block: PageBlock;
 }
 
@@ -734,10 +767,11 @@ export function matchBlockTypes(types: PageBlockType[], query: string) {
 /** Removes the blocks of one list and returns where they were, to put them back on undo. */
 export function removeFromList(blocks: PageBlock[], address: ListAddress, ids: string[]) {
     const removed: RemovedBlock[] = [];
+    const orderedIds = listBlocks(blocks, address).map((block) => block.id);
     const next = updateList(blocks, address, (list) =>
-        list.filter((block, index) => {
+        list.filter((block) => {
             if (ids.includes(block.id)) {
-                removed.push({ address, index, block });
+                removed.push({ address, orderedIds, block });
                 return false;
             }
             return true;
@@ -746,8 +780,19 @@ export function removeFromList(blocks: PageBlock[], address: ListAddress, ids: s
     return { blocks: next, removed };
 }
 
+/** Puts removed blocks back next to their former neighbors, as the list may have changed since removing them. */
 export function restoreRemoved(blocks: PageBlock[], removed: RemovedBlock[]) {
-    return removed.reduce((current, { address, index, block }) => insertIntoList(current, address, index, [block]), blocks);
+    return removed.reduce(
+        (current, { address, orderedIds, block }) =>
+            updateList(current, address, (list) => {
+                const position = orderedIds.indexOf(block.id);
+                const previousIndex = list.findLastIndex(({ id }) => orderedIds.slice(0, position).includes(id));
+                const nextIndex = list.findIndex(({ id }) => orderedIds.slice(position + 1).includes(id));
+                const index = previousIndex >= 0 ? previousIndex + 1 : Math.max(nextIndex, 0);
+                return list.toSpliced(index, 0, block);
+            }),
+        blocks,
+    );
 }
 
 /** The wrong values that keep the page from being saved, by field key. Empty fields are fine, see `missingContent`. */

@@ -96,7 +96,11 @@ export function CmsSiteProvider({
     const [blockClipboard, setBlockClipboardState] = useState(readBlockClipboard);
     const setBlockClipboard = (clipboard: BlockClipboard) => {
         setBlockClipboardState(clipboard);
-        sessionStorage.setItem(blockClipboardKey, JSON.stringify(clipboard));
+        try {
+            sessionStorage.setItem(blockClipboardKey, JSON.stringify(clipboard));
+        } catch {
+            // Without storage, e.g. when it is blocked or full, the copied blocks last until the page is reloaded
+        }
     };
     return (
         <CmsSiteContext.Provider value={{ pages, initialPages, setPages, redirects, setRedirects, blockClipboard, setBlockClipboard }}>

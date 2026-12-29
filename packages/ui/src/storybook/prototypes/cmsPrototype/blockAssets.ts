@@ -43,6 +43,7 @@ export function takeLibraryAsset(asset: LibraryAsset): Asset {
         bytes: asset.bytes,
         uploaded: `${asset.modified} by ${asset.uploadedBy}`,
         alt: asset.alt,
+        focalPoint: asset.focalPoint,
         captions: asset.captions,
         usedOn: [],
     };

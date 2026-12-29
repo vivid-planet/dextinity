@@ -1,5 +1,6 @@
 import { skipToken, useApolloClient, useQuery } from "@apollo/client/react";
 import {
+    CrudMoreActionsMenu,
     Field,
     Loading,
     MainContent,
@@ -15,6 +16,7 @@ import {
 } from "@dextinity/admin";
 import { ArrowLeft } from "@dextinity/admin-icons";
 import {
+    ActionLogMenuItem,
     BlockAdminComponentRoot,
     BlockAdminTabLabel,
     type BlockInterface,
@@ -244,7 +246,23 @@ export function EmailCampaignForm({ id, EmailCampaignContentBlock, scope }: Form
                     <FormattedMessage id="dextinity.emailCampaigns.EmailCampaign" defaultMessage="Email Campaign" />
                 </ToolbarTitleItem>
                 <ToolbarFillSpace />
-                <ToolbarActions>{saveButton}</ToolbarActions>
+                <ToolbarActions>
+                    {id && (
+                        <CrudMoreActionsMenu
+                            overallActions={[
+                                <ActionLogMenuItem
+                                    key="actionLog"
+                                    openIn="dialog"
+                                    entity="BrevoEmailCampaign"
+                                    entityId={id}
+                                    name={state.title}
+                                    scope={scope}
+                                />,
+                            ]}
+                        />
+                    )}
+                    {saveButton}
+                </ToolbarActions>
             </Toolbar>
             <MainContent disablePaddingBottom>
                 <BlockPreviewWithTabs previewUrl={previewUrl} previewState={previewState} previewApi={previewApi}>

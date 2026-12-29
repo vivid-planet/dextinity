@@ -139,12 +139,27 @@ export class EmailCampaignsService {
 
             const brevoSendingState = brevoCampaign ? this.brevoApiCampaignService.getSendingInformationFromBrevoCampaign(brevoCampaign) : undefined;
 
-            wrap(campaign).assign({ sendingState: getScheduledCampaignSendingState({ scheduledAt: campaign.scheduledAt, brevoSendingState, now }) });
+            await this.updateScheduledSendingState(
+                campaign,
+                getScheduledCampaignSendingState({ scheduledAt: campaign.scheduledAt, brevoSendingState, now }),
+            );
         }
 
-        await this.entityManager.flush();
-
         return campaigns;
+    }
+
+    // Runs when a user only reads campaigns. A flush would log the change in the action log as an update by this user.
+    public async updateScheduledSendingState(campaign: EmailCampaignInterface, sendingState: SendingState): Promise<void> {
+        if (sendingState === campaign.sendingState) {
+            return;
+        }
+
+        await this.entityManager.nativeUpdate(
+            resolveEntityClass<EmailCampaignInterface>("BrevoEmailCampaign"),
+            { id: campaign.id, sendingState: SendingState.SCHEDULED },
+            { sendingState },
+        );
+        await this.entityManager.refresh(campaign);
     }
 
     public async sendEmailCampaignNow(campaignId: string): Promise<SendEmailCampaignNowResult> {

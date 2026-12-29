@@ -134,6 +134,7 @@ describe("ActionLogsSubscriber", () => {
             const item = entityManager.create(GeneratedIdItem, { name: "Name" });
             const uow = {
                 getChangeSets: () => [createChangeSet(entityManager, item, ChangeSetType.CREATE)],
+                getCollectionUpdates: () => [],
                 computeChangeSet: vi.fn(),
                 recomputeSingleChangeSet: vi.fn(),
             };
@@ -174,6 +175,7 @@ describe("ActionLogsSubscriber", () => {
         const item = entityManager.create(Item, { id: ITEM_ID, name: "Name", parent: entityManager.getReference(Parent, PARENT_ID) });
         const uow = {
             getChangeSets: () => [createChangeSet(entityManager, item, ChangeSetType.UPDATE)],
+            getCollectionUpdates: () => [],
             computeChangeSet: vi.fn(),
             recomputeSingleChangeSet: vi.fn(),
         };

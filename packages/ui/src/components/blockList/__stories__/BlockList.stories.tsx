@@ -156,6 +156,72 @@ export const InsertBetween: Story = {
     },
 };
 
+const paletteFormat = "application/x-dextinity-block";
+
+/** A palette next to the list, whose entry is dragged to its place. */
+function DropFromOutsideBlockList(props: BlockListProps) {
+    const [blocks, setBlocks] = useState(initialBlocks);
+    const insertText = (index: number) =>
+        setBlocks((current) => [
+            ...current.slice(0, index),
+            { id: `text-${Date.now()}`, title: "New text", summary: "Text", icon: <Icon name="heading" />, visible: true },
+            ...current.slice(index),
+        ]);
+    return (
+        <div className={styles.syncLayout}>
+            <div
+                className={styles.paletteItem}
+                draggable
+                onDragStart={(event) => {
+                    event.dataTransfer.setData(paletteFormat, "text");
+                    event.dataTransfer.effectAllowed = "copy";
+                }}
+            >
+                <Icon name="heading" />
+                Text
+            </div>
+            <BlockList
+                {...props}
+                onAdd={(index) => {
+                    props.onAdd?.(index);
+                    insertText(index);
+                }}
+                acceptsDrop={({ types }) => types.includes(paletteFormat)}
+                onInsertDrop={(index, dataTransfer) => {
+                    props.onInsertDrop?.(index, dataTransfer);
+                    insertText(index);
+                }}
+            >
+                {blocks.map((block) => (
+                    <Block key={block.id} title={block.title} summary={block.summary} icon={block.icon} visible={block.visible} />
+                ))}
+            </BlockList>
+        </div>
+    );
+}
+
+/**
+ * With `acceptsDrop` and `onInsertDrop`, something from outside the list can be dropped between the blocks or at the end, e.g. a new
+ * block from a palette. Dragging doesn't work with the keyboard, so always offer another way to add the same, e.g. `onAdd`.
+ */
+export const DropFromOutside: Story = {
+    args: { onReorder: undefined, onInsertDrop: fn() },
+    render: (args) => <DropFromOutsideBlockList {...args} />,
+    play: async ({ args, canvas }) => {
+        const dataTransfer = new DataTransfer();
+        // Testing Library's `fireEvent` doesn't keep the data of a `DataTransfer`
+        const drag = (type: string, target: HTMLElement) => fireEvent(target, new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer }));
+        const addButton = canvas.getByRole("button", { name: "Add block" });
+        await drag("dragstart", canvas.getByText("Text"));
+        await drag("dragover", addButton);
+        await drag("drop", addButton);
+        await waitFor(() => expect(args.onInsertDrop).toHaveBeenLastCalledWith(4, expect.anything()));
+        await expect(canvas.getByText("New text")).toBeVisible();
+        await userEvent.click(addButton);
+        await expect(canvas.getAllByText("New text")).toHaveLength(2);
+    },
+};
+
 /** Blocks with checkboxes and a header with the bulk actions; the selection lives in local state. */
 function BulkActionsBlockList(props: BlockListProps) {
     const [blocks, setBlocks] = useState(initialBlocks);

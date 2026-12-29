@@ -8,6 +8,7 @@
 }
 
 .root {
+    container: dextinity-tree-view / inline-size;
     display: flex;
     flex-direction: column;
     color: var(--dextinity-tree-view-foreground);
@@ -342,6 +343,34 @@
     margin-inline-start: var(--dextinity-space-1);
 }
 
+.statusContent {
+    display: inline-flex;
+    flex: none;
+    min-inline-size: var(--dextinity-tree-view-status-min-width);
+}
+
+// A narrow tree gives the names the room: the actions show only on the active and the focused row, the status only as its dot
+@container dextinity-tree-view (width < 480px) {
+    // Focus in the status shows the actions only when it came from the keyboard: when a click on the status put them in, the status
+    // would move away from under the pointer, and the click would select the row
+    .actions {
+        display: none;
+
+        .row[data-selected] > &,
+        .row:focus-within:not(:has(.statusContent :focus:not(:focus-visible))) > &,
+        .item:focus-visible > .row > &,
+        &:has([aria-expanded="true"]) {
+            display: inline-flex;
+        }
+    }
+
+    .statusContent {
+        min-inline-size: 0;
+
+        --dextinity-status-menu-label-display: none;
+    }
+}
+
 .row[data-context] {
     > .icon,
     > .label,
@@ -350,7 +379,8 @@
         opacity: var(--dextinity-tree-view-context-opacity);
     }
 
-    > .status {
+    > .status,
+    > .statusContent {
         opacity: calc(var(--dextinity-tree-view-context-opacity) * 0.8);
     }
 }

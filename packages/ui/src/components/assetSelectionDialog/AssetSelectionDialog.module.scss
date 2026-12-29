@@ -1,0 +1,48 @@
+.root {
+    block-size: var(--dextinity-asset-selection-dialog-height);
+}
+
+// Fills the dialog's body, so only the content scrolls and the toolbar and the path bar stay in view
+.frame {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    gap: var(--dextinity-asset-selection-dialog-gap);
+    min-block-size: 0;
+}
+
+.toolbar {
+    min-inline-size: 0;
+}
+
+.pathBar {
+    display: flex;
+    gap: var(--dextinity-space-2);
+    align-items: center;
+    min-block-size: var(--dextinity-asset-selection-dialog-path-bar-min-height);
+    min-inline-size: 0;
+}
+
+.content {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    gap: var(--dextinity-asset-selection-dialog-content-gap);
+    min-block-size: 0;
+    // Room for the focus rings of the files, which the scroll container would clip
+    margin-inline: calc(-1 * var(--dextinity-focus-ring-extent));
+    padding: var(--dextinity-asset-selection-dialog-content-padding-top) var(--dextinity-focus-ring-extent) var(--dextinity-focus-ring-extent);
+    border-block-start: var(--dextinity-asset-selection-dialog-divider);
+    overflow-y: auto;
+}
+
+.status {
+    flex: 1 1 0;
+    align-self: center;
+    min-inline-size: 0;
+    overflow: hidden;
+    color: var(--dextinity-asset-selection-dialog-status-color);
+    font-size: var(--dextinity-typography-small-size);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}

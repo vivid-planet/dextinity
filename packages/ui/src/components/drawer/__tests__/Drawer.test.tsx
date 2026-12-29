@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { Theme } from "../../theme/Theme";
@@ -36,5 +36,31 @@ describe("Drawer", () => {
         expect(screen.getByText("Content").parentElement?.className).toContain("dextinityDrawer__body");
         expect(screen.getByRole("button", { name: "Save" }).parentElement?.className).toContain("dextinityDrawer__footer");
         expect(screen.getByRole("button", { name: "Close" }).className).toContain("dextinityDrawer__closeButton");
+    });
+
+    it("closes with a click outside only with closeOnOutsideClick", async () => {
+        const onOpenChange = vi.fn();
+        const drawer = (closeOnOutsideClick: boolean) => (
+            <>
+                <button type="button">Outside</button>
+                <Drawer open onOpenChange={onOpenChange} title="Add block" closeOnOutsideClick={closeOnOutsideClick}>
+                    <p>Content</p>
+                </Drawer>
+            </>
+        );
+        const clickOutside = () => {
+            const outside = screen.getByText("Outside");
+            fireEvent.pointerDown(outside);
+            fireEvent.mouseDown(outside);
+            fireEvent.click(outside);
+        };
+        const { rerender } = render(drawer(false));
+        await screen.findByRole("dialog");
+        clickOutside();
+        expect(onOpenChange).not.toHaveBeenCalled();
+
+        rerender(drawer(true));
+        clickOutside();
+        await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
     });
 });

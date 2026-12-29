@@ -4,14 +4,15 @@ import {
     type HTMLAttributes,
     type KeyboardEvent,
     type MouseEvent,
-    type ReactNode,
     useContext,
     useEffect,
     useRef,
     useState,
 } from "react";
 
+import { AssetThumbnail, type AssetThumbnailBadge, type AssetThumbnailProps } from "../../../../components/assetThumbnail/AssetThumbnail";
 import { Checkbox } from "../../../../components/checkbox/Checkbox";
+import { FolderTile } from "../../../../components/folderTile/FolderTile";
 import { Icon } from "../../../../components/icon/Icon";
 import { IconButton } from "../../../../components/iconButton/IconButton";
 import { Menu } from "../../../../components/menu/Menu";
@@ -19,7 +20,7 @@ import { MenuGroup } from "../../../../components/menu/MenuGroup";
 import { MenuItem } from "../../../../components/menu/MenuItem";
 import { MenuSeparator } from "../../../../components/menu/MenuSeparator";
 import { MenuSubmenu } from "../../../../components/menu/MenuSubmenu";
-import { Tooltip } from "../../../../components/tooltip/Tooltip";
+import { useCmsScope } from "../CmsScopeContext";
 import styles from "./assetLibrary.module.scss";
 import { describeAsset, formatDuration, type LibraryAsset, type LibraryFolder } from "./assetLibraryData";
 import type { LibraryItem } from "./libraryView";
@@ -36,13 +37,19 @@ export interface LibraryItemHandlers {
     onMenuOpen: (item: LibraryItem) => void;
     menuActions: MenuActions;
     folders: LibraryFolder[];
+    /** Items can be opened, selected and downloaded, but not changed. */
+    readOnly: boolean;
     renamingId: string | null;
     onRenameEnd: (item: LibraryItem, name: string | null) => void;
     draggingIds: string[];
     onDragStart: (item: LibraryItem, event: DragEvent) => void;
     onDragEnd: () => void;
     /** Makes an element a drop target for the dragged items, e.g. a folder card or a segment of the path. */
-    getDropTargetProps: (folderId: string | null, folderName: string) => HTMLAttributes<HTMLElement> & { "data-drop-target"?: "" };
+    getDropTargetProps: (folderId: string | null, folderName: string) => HTMLAttributes<HTMLElement>;
+    /** Whether the dragged items go into this folder if the user drops them now. */
+    isDropTarget: (folderId: string | null) => boolean;
+    /** Something is selected, so every item shows its checkbox. */
+    selecting: boolean;
 }
 
 interface MenuActions {
@@ -73,14 +80,15 @@ export function itemName(item: LibraryItem) {
 /**
  * The context menu of an item, or of the selection it is part of. Shows only what applies, e.g. no "Rename" for several items.
  */
-export function ItemMenu({ item, className }: { item: LibraryItem; className?: string }) {
-    const { getMenuTargets, onMenuOpen, menuActions, folders } = useItemHandlers();
+export function ItemMenu({ item }: { item: LibraryItem }) {
+    const { getMenuTargets, onMenuOpen, menuActions, folders, readOnly } = useItemHandlers();
     const [open, setOpen] = useState(false);
     const [moveOpen, setMoveOpen] = useState(false);
     const targets = open ? getMenuTargets(item) : [item];
     const single = targets.length === 1;
     const onlyFiles = targets.every((target) => target.type === "file");
     const allArchived = onlyFiles && targets.every((target) => target.type === "file" && target.asset.archived);
+    const scopeActions = useCmsScope()?.assetActions ?? [];
 
     return (
         <Menu
@@ -94,11 +102,11 @@ export function ItemMenu({ item, className }: { item: LibraryItem; className?: s
             placement="bottom-end"
             trigger={
                 <IconButton
-                    className={className}
                     variant="text"
                     color="secondary"
                     size="small"
                     aria-label={`Actions for ${itemName(item)}`}
+                    // In a table row, the click must not also open the item
                     onClick={(event) => event.stopPropagation()}
                 >
                     <Icon name="more-horizontal" />
@@ -109,7 +117,7 @@ export function ItemMenu({ item, className }: { item: LibraryItem; className?: s
                 {single && (
                     <MenuItem label="Open" icon={<Icon name="arrow-right" />} keyboardShortcut="mod+o" onClick={() => menuActions.open(targets[0])} />
                 )}
-                {single && (
+                {single && !readOnly && (
                     <MenuItem
                         label="Rename"
                         icon={<Icon name="pencil-line" />}
@@ -117,7 +125,7 @@ export function ItemMenu({ item, className }: { item: LibraryItem; className?: s
                         onClick={() => menuActions.rename(targets[0])}
                     />
                 )}
-                {onlyFiles && (
+                {onlyFiles && !readOnly && (
                     <MenuItem
                         label="Duplicate"
                         icon={<Icon name="duplicate" />}
@@ -125,16 +133,29 @@ export function ItemMenu({ item, className }: { item: LibraryItem; className?: s
                         onClick={() => menuActions.duplicate(targets)}
                     />
                 )}
-                <MenuSubmenu label="Move to …" icon={<Icon name="folder" />} open={moveOpen} onOpenChange={setMoveOpen}>
-                    <MoveToFolderMenu
-                        folders={folders}
-                        isDisabled={(folderId) => !menuActions.canMove(targets, folderId)}
-                        onMove={(folderId, folderName) => menuActions.move(targets, folderId, folderName)}
-                    />
-                </MenuSubmenu>
+                {!readOnly && (
+                    <MenuSubmenu label="Move to …" icon={<Icon name="folder" />} open={moveOpen} onOpenChange={setMoveOpen}>
+                        <MoveToFolderMenu
+                            folders={folders}
+                            isDisabled={(folderId) => !menuActions.canMove(targets, folderId)}
+                            onMove={(folderId, folderName) => menuActions.move(targets, folderId, folderName)}
+                        />
+                    </MenuSubmenu>
+                )}
                 {onlyFiles && <MenuItem label="Download" icon={<Icon name="download" />} onClick={() => menuActions.download(targets)} />}
+                {onlyFiles &&
+                    scopeActions.map((action) => (
+                        <MenuItem
+                            key={action.label}
+                            label={action.label}
+                            icon={<Icon name={action.icon} />}
+                            disabled={action.disabled}
+                            disabledReason={action.disabledReason}
+                            onClick={() => action.onClick(targets.flatMap((target) => (target.type === "file" ? [target.asset] : [])))}
+                        />
+                    ))}
             </MenuGroup>
-            {onlyFiles && (
+            {onlyFiles && !readOnly && (
                 <>
                     <MenuSeparator />
                     {allArchived ? (
@@ -144,14 +165,18 @@ export function ItemMenu({ item, className }: { item: LibraryItem; className?: s
                     )}
                 </>
             )}
-            {!onlyFiles && <MenuSeparator />}
-            <MenuItem
-                label="Delete"
-                icon={<Icon name="trash" />}
-                color="error"
-                keyboardShortcut="mod+backspace"
-                onClick={() => menuActions.remove(targets)}
-            />
+            {!readOnly && (
+                <>
+                    {!onlyFiles && <MenuSeparator />}
+                    <MenuItem
+                        label="Delete"
+                        icon={<Icon name="trash" />}
+                        color="error"
+                        keyboardShortcut="mod+backspace"
+                        onClick={() => menuActions.remove(targets)}
+                    />
+                </>
+            )}
         </Menu>
     );
 }
@@ -202,7 +227,7 @@ export function ItemName({ item, className }: { item: LibraryItem; className?: s
 }
 
 function useItemProps(item: LibraryItem) {
-    const { isSelected, onItemClick, onItemKeyDown, draggingIds, onDragStart, onDragEnd, renamingId } = useItemHandlers();
+    const { isSelected, onItemClick, onItemKeyDown, draggingIds, onDragStart, onDragEnd, renamingId, readOnly } = useItemHandlers();
     const selected = isSelected(item.id);
     return {
         selected,
@@ -211,8 +236,7 @@ function useItemProps(item: LibraryItem) {
             "aria-selected": selected,
             "aria-label": itemName(item),
             tabIndex: 0,
-            draggable: renamingId !== item.id,
-            "data-selected": selected ? "" : undefined,
+            draggable: !readOnly && renamingId !== item.id,
             "data-dragging": draggingIds.includes(item.id) ? "" : undefined,
             onClick: (event: MouseEvent) => onItemClick(item, event),
             onKeyDown: (event: KeyboardEvent) => onItemKeyDown(item, event),
@@ -222,90 +246,70 @@ function useItemProps(item: LibraryItem) {
     };
 }
 
-function ItemCheckbox({ item, selected, className }: { item: LibraryItem; selected: boolean; className?: string }) {
+function ItemCheckbox({ item, selected }: { item: LibraryItem; selected: boolean }) {
     const { onCheckedChange } = useItemHandlers();
-    return (
-        // The checkbox toggles the item; the click must not also open it
-        <span className={className} onClick={(event) => event.stopPropagation()}>
-            <Checkbox aria-label={`Select ${itemName(item)}`} checked={selected} onChange={() => onCheckedChange(item)} />
-        </span>
-    );
+    return <Checkbox aria-label={`Select ${itemName(item)}`} checked={selected} onChange={() => onCheckedChange(item)} />;
 }
 
 export function FolderCard({ item, count }: { item: Extract<LibraryItem, { type: "folder" }>; count: number }) {
-    const { getDropTargetProps } = useItemHandlers();
+    const { getDropTargetProps, isDropTarget, selecting } = useItemHandlers();
     const { selected, props } = useItemProps(item);
     return (
-        <div {...props} {...getDropTargetProps(item.folder.id, item.folder.name)} className={styles.folderCard}>
-            <span className={styles.folderIcon} aria-hidden>
-                <Icon name="folder" />
-            </span>
-            <ItemCheckbox item={item} selected={selected} className={styles.folderCheckbox} />
-            <span className={styles.folderText}>
-                <ItemName item={item} className={styles.itemName} />
-                <span className={styles.itemMeta}>
-                    {count} {count === 1 ? "item" : "items"}
-                </span>
-            </span>
-            <ItemMenu item={item} className={styles.itemMenu} />
-        </div>
+        <FolderTile
+            {...props}
+            {...getDropTargetProps(item.folder.id, item.folder.name)}
+            title={<ItemName item={item} />}
+            meta={`${count} ${count === 1 ? "item" : "items"}`}
+            selected={selected}
+            selecting={selecting}
+            dropTarget={isDropTarget(item.folder.id)}
+            checkbox={<ItemCheckbox item={item} selected={selected} />}
+            actions={<ItemMenu item={item} />}
+        />
     );
+}
+
+/** The badges of the facts to point out about a file. */
+export function assetBadges(asset: LibraryAsset): AssetThumbnailBadge[] {
+    return [
+        ...(asset.aiGenerated ? (["aiGenerated"] as const) : []),
+        ...(asset.kind === "image" && asset.alt.trim() === "" ? (["missingAlt"] as const) : []),
+    ];
 }
 
 /** The preview of a file: a photo fills its tile, a document or audio file sits inside it. */
-export function AssetPreview({ asset, className }: { asset: LibraryAsset; className?: string }) {
-    const contained = asset.kind === "document" || asset.kind === "audio";
+export function AssetPreview({ asset, ...props }: { asset: LibraryAsset } & Omit<AssetThumbnailProps, "type">) {
     return (
-        <span className={[styles.preview, className].filter(Boolean).join(" ")} data-contained={contained ? "" : undefined}>
-            <img src={asset.src} alt="" draggable={false} />
-            {asset.duration != null && (
-                <span className={styles.durationBadge}>
-                    <Icon name="play" size="small" />
-                    {formatDuration(asset.duration)}
-                </span>
-            )}
-        </span>
+        <AssetThumbnail
+            type={asset.kind}
+            src={asset.src}
+            focalPoint={asset.focalPoint}
+            duration={asset.duration != null ? formatDuration(asset.duration) : undefined}
+            badges={assetBadges(asset)}
+            archived={asset.archived}
+            labels={assetThumbnailLabels}
+            {...props}
+        />
     );
 }
 
-export function AssetBadges({ asset }: { asset: LibraryAsset }) {
-    const badges: ReactNode[] = [];
-    if (asset.aiGenerated) {
-        badges.push(
-            <Tooltip key="ai" content="AI-generated, EU AI Act Art. 50">
-                <span className={styles.aiBadge} role="img" aria-label="AI-generated">
-                    AI
-                </span>
-            </Tooltip>,
-        );
-    }
-    if (asset.kind === "image" && asset.alt.trim() === "") {
-        badges.push(
-            <Tooltip key="alt" content="Alt text missing">
-                <span className={styles.warningBadge} role="img" aria-label="Alt text missing">
-                    <Icon name="alert" size="small" />
-                </span>
-            </Tooltip>,
-        );
-    }
-    return badges.length > 0 ? <span className={styles.badges}>{badges}</span> : null;
-}
+const assetThumbnailLabels = { aiGenerated: "AI-generated, EU AI Act Art. 50" };
 
 export function AssetTile({ item }: { item: Extract<LibraryItem, { type: "file" }> }) {
+    const { selecting } = useItemHandlers();
     const { selected, props } = useItemProps(item);
     const { asset } = item;
     return (
-        <div {...props} className={styles.tile} data-archived={asset.archived ? "" : undefined}>
-            <span className={styles.tilePreview}>
-                <AssetPreview asset={asset} />
-                <AssetBadges asset={asset} />
-                <ItemCheckbox item={item} selected={selected} className={styles.tileCheckbox} />
-                <ItemMenu item={item} className={styles.tileMenu} />
-            </span>
-            <span className={styles.tileText}>
-                <ItemName item={item} className={styles.itemName} />
-                <span className={styles.itemMeta}>{describeAsset(asset)}</span>
-            </span>
-        </div>
+        <AssetPreview
+            {...props}
+            asset={asset}
+            title={<ItemName item={item} />}
+            meta={asset.archived ? `${describeAsset(asset)}, archived` : describeAsset(asset)}
+            selected={selected}
+            selecting={selecting}
+            checkbox={<ItemCheckbox item={item} selected={selected} />}
+            actions={<ItemMenu item={item} />}
+            slotProps={{ badge: { tabIndex: -1 } }}
+        />
     );
 }

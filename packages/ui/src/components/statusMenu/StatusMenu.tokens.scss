@@ -1,0 +1,12 @@
+@mixin tokens {
+    // Height of the button
+    --dextinity-status-menu-height: 26px;
+    // Corner radius of the button
+    --dextinity-status-menu-radius: var(--dextinity-radius-item);
+    // Fill of the hovered button and of the button whose menu is open
+    --dextinity-status-menu-background-hover: var(--dextinity-color-fill-hover);
+    // Size of the status text
+    --dextinity-status-menu-font-size: var(--dextinity-typography-small-size);
+    // Whether the button shows the status text next to the dot: `none` shows only the dot, e.g. in a narrow row
+    --dextinity-status-menu-label-display: inline;
+}

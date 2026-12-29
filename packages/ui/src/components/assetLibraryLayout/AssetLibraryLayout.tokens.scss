@@ -1,0 +1,32 @@
+@mixin tokens {
+    // Space between the page header and the window
+    --dextinity-asset-library-layout-header-spacing: var(--dextinity-layout-header-spacing);
+    // Corner radius of the window
+    --dextinity-asset-library-layout-window-radius: var(--dextinity-radius-panel);
+    // Fill of the window, and of its toolbar and footer while they stick to the viewport's edges
+    --dextinity-asset-library-layout-window-background: var(--dextinity-color-surface);
+    // Outline of the window
+    --dextinity-asset-library-layout-window-shadow: inset 0 0 0 var(--dextinity-line-width) var(--dextinity-color-line-strong);
+    // Lowest height of the window that fills the viewport, e.g. in a short window
+    --dextinity-asset-library-layout-window-min-height: 480px;
+    // Space between the bottom of the window that fills the viewport and the viewport's bottom edge
+    --dextinity-asset-library-layout-window-bottom-spacing: var(--dextinity-space-6);
+    // Lines between the toolbar, the path bar, the content, and the footer
+    --dextinity-asset-library-layout-divider: var(--dextinity-line-width) solid var(--dextinity-color-line);
+    // Padding around the toolbar
+    --dextinity-asset-library-layout-toolbar-padding: var(--dextinity-space-4) var(--dextinity-space-4) var(--dextinity-space-3);
+    // Padding around the path bar
+    --dextinity-asset-library-layout-path-bar-padding: var(--dextinity-space-2) var(--dextinity-space-4);
+    // Lowest height of the path bar, so it doesn't change height with or without the button to go up
+    --dextinity-asset-library-layout-path-bar-min-height: 44px;
+    // Padding around the content
+    --dextinity-asset-library-layout-content-padding: var(--dextinity-space-3) var(--dextinity-space-4) var(--dextinity-space-4);
+    // Gap between the parts of the content, e.g. the folders and the files
+    --dextinity-asset-library-layout-content-gap: var(--dextinity-space-6);
+    // Padding around the footer
+    --dextinity-asset-library-layout-footer-padding: var(--dextinity-space-3) var(--dextinity-space-4);
+    // Distance of the sticky toolbar from the top of the viewport, below the top bar, in narrow windows
+    --dextinity-asset-library-layout-sticky-offset: var(--dextinity-layout-sticky-offset);
+    // Stacking order of the sticky toolbar and footer, above the content and its sticky table header
+    --dextinity-asset-library-layout-sticky-layer: 3;
+}

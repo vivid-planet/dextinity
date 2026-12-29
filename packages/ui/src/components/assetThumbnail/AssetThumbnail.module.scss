@@ -16,7 +16,8 @@
             cursor: not-allowed;
         }
 
-        &:not(:disabled, [aria-disabled="true"], [data-disabled]):hover .preview {
+        // A selected asset, a drop target, and a focused asset keep their ring while the pointer is over them
+        &:not(:disabled, [aria-disabled="true"], [data-disabled], [data-selected], [data-droptarget], :focus-visible):hover .preview {
             box-shadow: var(--dextinity-asset-thumbnail-shadow-hover);
             transform: translateY(var(--dextinity-asset-thumbnail-hover-lift));
         }
@@ -29,6 +30,26 @@
         @include forced-colors.edge(3px, Highlight);
     }
 
+    &[data-droptarget] .preview,
+    &[data-droptarget]:hover .preview {
+        box-shadow: var(--dextinity-asset-thumbnail-drop-target-shadow);
+
+        @include forced-colors.edge(3px, Highlight);
+    }
+
+    &[data-droptarget] .preview::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: var(--dextinity-asset-thumbnail-drop-target-overlay);
+        pointer-events: none;
+    }
+
+    &[data-archived] :is(.image, .placeholder) {
+        filter: var(--dextinity-asset-thumbnail-archived-filter);
+        opacity: var(--dextinity-asset-thumbnail-archived-opacity);
+    }
+
     &:focus-visible .preview,
     &:focus-visible:hover .preview {
         box-shadow: var(--dextinity-focus-ring);
@@ -39,14 +60,14 @@
         background: var(--dextinity-asset-thumbnail-document-background);
     }
 
-    &[data-type="document"] .image {
+    &:is([data-type="document"], [data-type="audio"]) .image {
         box-sizing: border-box;
         padding: 10% 22%;
         object-fit: contain;
         filter: drop-shadow(var(--dextinity-asset-thumbnail-document-page-shadow));
     }
 
-    &[data-type="folder"] .preview {
+    &[data-type="folder"]:not([data-selected], [data-droptarget]) .preview {
         background: transparent;
         box-shadow: none;
     }
@@ -166,7 +187,7 @@
 
 .badges {
     position: absolute;
-    inset-block-start: var(--dextinity-space-2);
+    inset-block-end: var(--dextinity-space-2);
     inset-inline-end: var(--dextinity-space-2);
     display: flex;
     gap: var(--dextinity-space-1);
@@ -197,4 +218,76 @@
     line-height: 1.35;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+.aiBadge {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    min-inline-size: var(--dextinity-badge-height);
+    block-size: var(--dextinity-badge-height);
+    padding-inline: var(--dextinity-space-1);
+    border-radius: var(--dextinity-badge-radius);
+    background: var(--dextinity-asset-thumbnail-ai-badge-background);
+    color: var(--dextinity-asset-thumbnail-ai-badge-foreground);
+    box-shadow: var(--dextinity-asset-thumbnail-ai-badge-shadow);
+    font-family: var(--dextinity-font-family-text);
+    font-size: var(--dextinity-badge-font-size);
+    font-weight: var(--dextinity-badge-font-weight);
+    letter-spacing: 0.02em;
+    line-height: 1;
+    white-space: nowrap;
+
+    &:focus-visible {
+        outline: none;
+        box-shadow: var(--dextinity-focus-ring);
+        @include forced-colors.focus-ring;
+    }
+
+    @include forced-colors.surface;
+    @include forced-colors.edge;
+}
+
+// The checkbox shows where it is: while the pointer is over it or it has focus, on a selected asset, and on every asset while the
+// user selects. The actions show while the pointer is over the thumbnail or the focus is inside it.
+.checkbox,
+.actions {
+    position: absolute;
+    inset-block-start: var(--dextinity-hover-actions-offset);
+    display: flex;
+    align-items: center;
+    padding: var(--dextinity-hover-actions-padding);
+    border-radius: var(--dextinity-hover-actions-radius);
+    background: var(--dextinity-hover-actions-background);
+    box-shadow: var(--dextinity-hover-actions-shadow);
+    opacity: var(--dextinity-hover-actions-idle-opacity);
+    transition: opacity var(--dextinity-motion-duration-short) var(--dextinity-motion-easing);
+
+    @include forced-colors.edge;
+    @include forced-colors.surface;
+
+    @media (hover: none), (forced-colors: active) {
+        opacity: 1;
+    }
+}
+
+.checkbox {
+    inset-inline-start: var(--dextinity-hover-actions-offset);
+
+    &:is(:hover, :focus-within),
+    .root:is([data-selected], [data-selecting]) & {
+        opacity: 1;
+    }
+}
+
+.actions {
+    inset-inline-end: var(--dextinity-hover-actions-offset);
+    gap: var(--dextinity-hover-actions-gap);
+
+    .root:is(:hover, :focus-within, [data-selected]) &,
+    &:has([aria-expanded="true"]) {
+        opacity: 1;
+    }
 }

@@ -39,9 +39,3 @@
     font-size: 12px;
     font-weight: 600;
 }
-
-.target {
-    border-radius: var(--dextinity-radius-field);
-    background: var(--dextinity-color-accent-soft);
-    box-shadow: inset 0 0 0 calc(var(--dextinity-line-width) * 2) var(--dextinity-color-accent);
-}

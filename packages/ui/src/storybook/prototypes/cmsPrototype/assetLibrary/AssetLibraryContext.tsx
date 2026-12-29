@@ -74,14 +74,29 @@ export function AssetLibraryProvider({
     children,
     initial,
     scenario = "default",
-}: PropsWithChildren<{ initial?: Partial<LibraryLocation>; scenario?: Scenario }>) {
-    const [assets, setAssets] = useState(() =>
+    scopeAssets,
+}: PropsWithChildren<{
+    initial?: Partial<LibraryLocation>;
+    scenario?: Scenario;
+    /** The assets and folders of another scope, which a prototype keeps itself, e.g. one that switches between scopes. */
+    scopeAssets?: {
+        assets: LibraryAsset[];
+        setAssets: Dispatch<SetStateAction<LibraryAsset[]>>;
+        folders: LibraryFolder[];
+        setFolders: Dispatch<SetStateAction<LibraryFolder[]>>;
+    };
+}>) {
+    const [ownAssets, setOwnAssets] = useState(() =>
         applyScenario(libraryAssets, scenario, {
             copy: (asset, round) => ({ ...asset, id: getCopyId(asset.id, round), name: asset.name.replace(/(\.\w+)$/, `-${round + 1}$1`) }),
             stretch: (asset) => ({ ...asset, name: lengthen(asset.name) }),
         }),
     );
-    const [folders, setFolders] = useState(() => (scenario === "empty" ? [] : libraryFolders));
+    const [ownFolders, setOwnFolders] = useState(() => (scenario === "empty" ? [] : libraryFolders));
+    const assets = scopeAssets?.assets ?? ownAssets;
+    const setAssets = scopeAssets?.setAssets ?? setOwnAssets;
+    const folders = scopeAssets?.folders ?? ownFolders;
+    const setFolders = scopeAssets?.setFolders ?? setOwnFolders;
     const [location, setLocation] = useState<LibraryLocation>({ ...initialLocation, ...initial });
     const { toasts, add, dismiss } = useToasts();
     const undoToast = useUndoToast({ addToast: add });

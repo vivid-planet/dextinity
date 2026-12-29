@@ -40,11 +40,54 @@
         }
     }
 
+    &[data-droptarget] {
+        --_row-fill: var(--dextinity-table-root-row-background-drop-target);
+    }
+
     @media (forced-colors: active) {
         &,
         &[data-selected] {
             --_row-outline: CanvasText;
         }
+    }
+
+    // The ring of a focused row or a drop target. The cells draw it, as their fill would cover a ring on the row; it is a border,
+    // since forced colors drop box shadows
+    &:focus-visible {
+        outline: none;
+    }
+
+    &:focus-visible,
+    &[data-droptarget] {
+        > *::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-block: var(--_row-ring);
+            border-radius: inherit;
+            pointer-events: none;
+
+            // Set on the cells, so a selected row's swapped highlight color applies
+            @media (forced-colors: active) {
+                --_row-ring: var(--dextinity-focus-ring-width) solid var(--dextinity-forced-colors-highlight, Highlight);
+            }
+        }
+
+        > :first-child::before {
+            border-inline-start: var(--_row-ring);
+        }
+
+        > :last-child::before {
+            border-inline-end: var(--_row-ring);
+        }
+    }
+
+    &[data-droptarget] {
+        --_row-ring: var(--dextinity-table-root-row-drop-target-ring);
+    }
+
+    &:focus-visible {
+        --_row-ring: var(--dextinity-table-root-row-focus-outline);
     }
 
     &:hover,

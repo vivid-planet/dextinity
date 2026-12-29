@@ -1,4 +1,4 @@
-import { createContext, useContext } from "react";
+import { createContext, type ReactNode, useContext } from "react";
 
 import type { SideNavGroup } from "../../components/sideNav/SideNav";
 import type { FlowEdgeKind } from "../prototypes/workbenchStorage";
@@ -12,10 +12,14 @@ export interface PrototypeNavigation {
     /** The navigation shows only icons; kept across pages, as in the app. */
     navCollapsed: boolean;
     onNavCollapsedChange: (collapsed: boolean) => void;
+    /** Collapses the navigation while a page needs its room, e.g. for a sidebar; ends with `false` or when the user expands it. */
+    setNavYields?: (yields: boolean) => void;
     /** The AI assistant is open; kept across pages, as in the app. */
     assistantOpen?: boolean;
     onAssistantOpenChange?: (open: boolean) => void;
     navGroups: SideNavGroup[];
+    /** The prototype's own scope switcher in the top bar, e.g. one whose scope changes the content; without it, the sample one. */
+    scopeSwitcher?: ReactNode;
     /** Sets the guard asked before leaving the current page, `null` to leave freely. Ends with the page. */
     setLeaveGuard?: (guard: LeaveGuard | null) => void;
 }

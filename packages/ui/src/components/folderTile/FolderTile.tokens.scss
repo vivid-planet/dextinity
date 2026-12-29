@@ -1,0 +1,45 @@
+@mixin tokens {
+    // Corner radius of the tile
+    --dextinity-folder-tile-radius: var(--dextinity-radius-panel);
+    // Fill of the tile
+    --dextinity-folder-tile-background: var(--dextinity-color-surface);
+    // Outline of the tile at rest
+    --dextinity-folder-tile-shadow: inset 0 0 0 var(--dextinity-line-width) var(--dextinity-color-line);
+    // Outline of an interactive tile on hover
+    --dextinity-folder-tile-shadow-hover: inset 0 0 0 var(--dextinity-line-width) var(--dextinity-color-line-strong);
+    // Outline of a selected tile
+    --dextinity-folder-tile-selected-shadow: inset 0 0 0 var(--dextinity-line-width-strong) var(--dextinity-color-accent);
+    // Fill of a tile that the dragged items would be dropped on
+    --dextinity-folder-tile-drop-target-background: var(--dextinity-color-accent-soft);
+    // Ring around a tile that the dragged items would be dropped on
+    --dextinity-folder-tile-drop-target-shadow: inset 0 0 0 var(--dextinity-line-width) var(--dextinity-color-accent),
+        0 0 0 2px var(--dextinity-color-accent);
+    // Space inside the tile
+    --dextinity-folder-tile-padding: var(--dextinity-space-2-5) var(--dextinity-space-2) var(--dextinity-space-2-5) var(--dextinity-space-3);
+    // Space between the icon, the text, and the actions
+    --dextinity-folder-tile-gap: var(--dextinity-space-3);
+
+    // Size of the square behind the icon, which the checkbox takes the place of
+    --dextinity-folder-tile-icon-box-size: 36px;
+    // Corner radius of the square behind the icon
+    --dextinity-folder-tile-icon-radius: var(--dextinity-radius-item);
+    // Fill of the square behind the icon
+    --dextinity-folder-tile-icon-background: var(--dextinity-color-accent-soft);
+    // Color of the icon
+    --dextinity-folder-tile-icon-foreground: var(--dextinity-color-accent-text);
+
+    // Text size of the folder name
+    --dextinity-folder-tile-title-font-size: var(--dextinity-typography-ui-size);
+    // Text size of the meta line below the name
+    --dextinity-folder-tile-meta-font-size: var(--dextinity-typography-small-size);
+    // Text color of the meta line below the name
+    --dextinity-folder-tile-meta-foreground: var(--dextinity-color-text-subtle);
+    // Opacity of the checkbox and the actions until they show
+    --dextinity-folder-tile-idle-opacity: 0;
+}
+
+@mixin high-contrast-tokens {
+    --dextinity-folder-tile-icon-background: var(--dextinity-color-canvas);
+    --dextinity-folder-tile-icon-foreground: var(--dextinity-color-text);
+    --dextinity-folder-tile-idle-opacity: 1;
+}

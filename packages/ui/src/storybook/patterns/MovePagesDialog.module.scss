@@ -1,0 +1,14 @@
+.content {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dextinity-space-3);
+}
+
+// A fixed height, so the dialog doesn't jump while filtering and the filter stays in view while the tree scrolls
+.tree {
+    block-size: min(400px, 50dvh);
+    padding: var(--dextinity-space-1);
+    overflow-y: auto;
+    border: var(--dextinity-line-width) solid var(--dextinity-color-line);
+    border-radius: var(--dextinity-radius-field);
+}

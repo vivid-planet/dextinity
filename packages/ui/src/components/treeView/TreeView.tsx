@@ -37,7 +37,7 @@ export interface TreeNode {
     type?: "page" | "link" | "folder";
     /** Replaces the icon of `type`, e.g. `<Icon name="home" />` for the home page. */
     icon?: ReactNode;
-    /** Shown as a dot at the end of the row, with the text in a tooltip. */
+    /** Shown as a dot at the end of the row, with the text in a tooltip; see `showStatus` and `renderStatus`. */
     status?: StatusIndicatorStatus;
     /** Shown on hover, e.g. the page's URL path. */
     path?: string;
@@ -131,6 +131,9 @@ export interface TreeViewProps extends Omit<HTMLAttributes<HTMLUListElement>, "c
      * elsewhere) cuts the focused node, `mod+v` moves it inside the focused node as its last child, `shift+mod+v` right after it, Escape
      * cancels.
      *
+     * While a node is cut, the tree handles `mod+v` and `shift+mod+v` before `onKeyDown`, which gets them with `defaultPrevented` set,
+     * so a paste of your own, e.g. of copied nodes, doesn't run as well. `mod+c` ends the cut: the later of cut and copy is pasted.
+     *
      * @defaultValue `false`
      */
     draggable?: boolean;
@@ -144,8 +147,23 @@ export interface TreeViewProps extends Omit<HTMLAttributes<HTMLUListElement>, "c
      * @defaultValue `true`
      */
     guideLines?: boolean;
-    /** Actions at the end of a row, shown on hover, focus, and on the active node. */
+    /**
+     * Actions at the end of a row, shown on hover, focus, and on the active node. Their room is kept while they are hidden, so the
+     * row doesn't shift. In a narrow tree, only the active and the focused row show them, so the names keep their room.
+     */
     renderActions?: (node: TreeNode) => ReactNode;
+    /**
+     * Shows each node's `status` as a dot at the end of the row. Turn it off where the status doesn't matter, e.g. in a dialog that
+     * picks a target.
+     *
+     * @defaultValue `true`
+     */
+    showStatus?: boolean;
+    /**
+     * Replaces the status dot with content that stays visible, before the actions, e.g. a `StatusMenu` to change the status in place.
+     * The contents of all rows line up in a column. In a narrow tree, a `StatusMenu` shows only its dot.
+     */
+    renderStatus?: (node: TreeNode) => ReactNode;
     /** Texts for translation; missing keys fall back to `defaultTreeViewLabels`. */
     labels?: Partial<TreeViewLabels>;
     /** Added alongside the component's own classes. */
@@ -201,6 +219,30 @@ function isDescendantOrSelf(parents: Map<string, string | undefined>, id: string
 /** Returns the ids of the nodes with children, e.g. to expand all of them. */
 export function getExpandableTreeNodeIds(nodes: TreeNode[]): string[] {
     return nodes.flatMap((node) => (node.children != null && node.children.length > 0 ? [node.id, ...getExpandableTreeNodeIds(node.children)] : []));
+}
+
+/**
+ * Returns the ids of the nodes a `TreeView` with the same `expandedIds` and `filter` shows, in their order, e.g. to select all visible
+ * nodes. While filtering, it leaves out the ancestors shown only as context.
+ */
+export function getVisibleTreeNodeIds(nodes: TreeNode[], expandedIds: string[], filter?: (node: TreeNode) => boolean): string[] {
+    const expanded = new Set(expandedIds);
+    const included = new Set<string>();
+    const matching = new Set<string>();
+    if (filter != null) {
+        collectIncluded(nodes, filter, included, matching);
+    }
+    const collect = (levelNodes: TreeNode[]): string[] =>
+        levelNodes.flatMap((node) => {
+            if (filter != null && !included.has(node.id)) {
+                return [];
+            }
+            const isMatch = filter == null || matching.has(node.id);
+            // A context ancestor always shows its matching descendants
+            const isExpanded = expanded.has(node.id) || !isMatch;
+            return [...(isMatch ? [node.id] : []), ...(isExpanded ? collect(node.children ?? []) : [])];
+        });
+    return collect(nodes);
 }
 
 /** Returns the ids of the nodes matching `filter` and of their ancestors. */
@@ -283,6 +325,8 @@ export const TreeView = forwardRef<HTMLUListElement, TreeViewProps>(function Tre
         canDrop,
         guideLines = true,
         renderActions,
+        showStatus = true,
+        renderStatus,
         labels: labelsProp,
         className,
         slotProps,
@@ -420,10 +464,32 @@ export const TreeView = forwardRef<HTMLUListElement, TreeViewProps>(function Tre
 
     const isDropAllowed = (move: TreeViewMove) => !isDescendantOrSelf(parents, move.targetId, move.id) && (canDrop == null || canDrop(move));
 
+    /** Pastes the cut node; runs before `onKeyDown`, so a paste of the consumer's own doesn't also run. */
+    const handleCutKeys = (event: KeyboardEvent<HTMLUListElement>, id: string) => {
+        if (cutId == null) {
+            return;
+        }
+        const pastesAfter = matchesKeyboardShortcut(event, "shift+mod+v", apple);
+        if (pastesAfter || matchesKeyboardShortcut(event, "mod+v", apple)) {
+            event.preventDefault();
+            const move: TreeViewMove = { id: cutId, targetId: id, position: pastesAfter ? "after" : "inside" };
+            if (isDropAllowed(move)) {
+                onMove?.(move);
+                setCutId(undefined);
+            }
+        } else if (matchesKeyboardShortcut(event, "mod+c", apple)) {
+            setCutId(undefined);
+        }
+    };
+
     const handleKeyDown = (event: KeyboardEvent<HTMLUListElement>) => {
-        onKeyDown?.(event);
         const target = event.target as HTMLElement;
-        if (event.defaultPrevented || target.getAttribute("role") !== "treeitem") {
+        const isItem = target.getAttribute("role") === "treeitem";
+        if (draggable && isItem && target.dataset.id != null) {
+            handleCutKeys(event, target.dataset.id);
+        }
+        onKeyDown?.(event);
+        if (event.defaultPrevented || !isItem) {
             return;
         }
         const id = target.dataset.id;
@@ -444,16 +510,6 @@ export const TreeView = forwardRef<HTMLUListElement, TreeViewProps>(function Tre
             if (matchesKeyboardShortcut(event, "mod+x", apple)) {
                 event.preventDefault();
                 setCutId(id);
-                return;
-            }
-            const pastesAfter = matchesKeyboardShortcut(event, "shift+mod+v", apple);
-            if (cutId != null && (pastesAfter || matchesKeyboardShortcut(event, "mod+v", apple))) {
-                event.preventDefault();
-                const move: TreeViewMove = { id: cutId, targetId: id, position: pastesAfter ? "after" : "inside" };
-                if (isDropAllowed(move)) {
-                    onMove?.(move);
-                    setCutId(undefined);
-                }
                 return;
             }
         }
@@ -547,7 +603,8 @@ export const TreeView = forwardRef<HTMLUListElement, TreeViewProps>(function Tre
             const childNodes = isExpanded || isClosing ? node.children : undefined;
             const isOpening = isExpanded && opening.has(node.id);
             const partId = (part: string) => `${baseId}-${encodeURIComponent(node.id)}-${part}`;
-            const describedBy = [node.status != null ? partId("status") : undefined, node.count != null ? partId("count") : undefined]
+            const showsStatusDot = showStatus && renderStatus == null && node.status != null;
+            const describedBy = [showsStatusDot ? partId("status") : undefined, node.count != null ? partId("count") : undefined]
                 .filter((id) => id != null)
                 .join(" ");
 
@@ -753,6 +810,17 @@ export const TreeView = forwardRef<HTMLUListElement, TreeViewProps>(function Tre
                         <span className={styles.path} aria-hidden>
                             {node.path}
                         </span>
+                        {renderStatus != null && (
+                            <span
+                                className={styles.statusContent}
+                                data-actions-for={node.id}
+                                onClick={stopPropagation}
+                                onDoubleClick={stopPropagation}
+                                onKeyDown={stopPropagation}
+                            >
+                                {renderStatus(node)}
+                            </span>
+                        )}
                         {renderActions != null && (
                             <span
                                 className={styles.actions}
@@ -764,7 +832,9 @@ export const TreeView = forwardRef<HTMLUListElement, TreeViewProps>(function Tre
                                 {renderActions(node)}
                             </span>
                         )}
-                        {node.status != null && <StatusIndicator id={partId("status")} className={styles.status} status={node.status} dotOnly />}
+                        {showsStatusDot && node.status != null && (
+                            <StatusIndicator id={partId("status")} className={styles.status} status={node.status} dotOnly />
+                        )}
                     </div>
                     {childNodes != null && (
                         <div

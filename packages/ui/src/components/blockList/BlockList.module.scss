@@ -111,7 +111,8 @@
 
     --dextinity-icon-size: var(--dextinity-icon-size-small);
 
-    &:hover {
+    &:hover,
+    .add[data-drop] & {
         border-color: var(--dextinity-block-list-add-foreground-hover);
         color: var(--dextinity-block-list-add-foreground-hover);
     }

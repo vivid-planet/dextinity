@@ -1,0 +1,72 @@
+@use "../../theme/forcedColors" as forced-colors;
+
+.root {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--dextinity-space-1);
+    box-sizing: border-box;
+    max-inline-size: 100%;
+    block-size: var(--dextinity-status-menu-height);
+    padding-inline: var(--dextinity-space-2) var(--dextinity-space-1);
+    border: 0;
+    border-radius: var(--dextinity-status-menu-radius);
+    background: transparent;
+    font: inherit;
+    cursor: pointer;
+    transition: background var(--dextinity-motion-duration-short);
+
+    --dextinity-icon-size: var(--dextinity-icon-size-xxsmall);
+    --dextinity-status-indicator-font-size: var(--dextinity-status-menu-font-size);
+
+    &:hover,
+    &[data-popup-open] {
+        background: var(--dextinity-status-menu-background-hover);
+    }
+
+    &:focus-visible {
+        outline: none;
+        box-shadow: var(--dextinity-focus-ring);
+        @include forced-colors.focus-ring;
+    }
+
+    &[data-disabled] {
+        cursor: default;
+
+        &:hover {
+            background: transparent;
+        }
+    }
+}
+
+.indicator {
+    flex: 1;
+    min-inline-size: 0;
+}
+
+.label {
+    display: var(--dextinity-status-menu-label-display);
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+// The chevron hints at the menu only where the pointer or the focus is, so a column of statuses stays quiet
+.expandIcon {
+    flex: none;
+    color: var(--dextinity-color-text-subtle);
+    opacity: 0;
+    transition: opacity var(--dextinity-motion-duration-short);
+
+    .root:hover > &,
+    .root:focus-visible > &,
+    .root[data-popup-open] > & {
+        opacity: 1;
+    }
+
+    .root[data-disabled] > & {
+        display: none;
+    }
+
+    @media (hover: none) {
+        opacity: 1;
+    }
+}

@@ -30,6 +30,54 @@
     gap: 8px;
 }
 
+.restoreButton {
+    align-self: flex-start;
+}
+
+.changedBy {
+    display: inline-flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.selectionList {
+    display: flex;
+    flex-direction: column;
+    max-block-size: 260px;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+}
+
+.selectionItem {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+    padding-block: 4px;
+    border-block-end: var(--dextinity-line-width) solid var(--dextinity-color-line);
+
+    &:last-child {
+        border-block-end: 0;
+    }
+}
+
+.selectionName {
+    display: flex;
+    flex-direction: column;
+    min-inline-size: 0;
+}
+
+.selectionPath {
+    overflow: hidden;
+    color: var(--dextinity-color-text-subtle);
+    font-family: var(--dextinity-font-family-mono);
+    font-size: var(--dextinity-typography-small-size);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 .structure {
     display: grid;
     // The wireframe needs the full width to show the detail next to the tree

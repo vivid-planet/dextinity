@@ -1,10 +1,18 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, fireEvent, fn, screen, userEvent, waitFor } from "storybook/test";
+import { useState } from "react";
+import { expect, fireEvent, fn, screen, userEvent, waitFor, within } from "storybook/test";
 
+import { storyModKey } from "../../../storybook/keyboardPlatformDecorator";
 import { useControlledArg } from "../../../storybook/storyArgs";
 import { themeDecorator } from "../../../storybook/themeDecorator";
 import { Icon } from "../../icon/Icon";
 import { IconButton } from "../../iconButton/IconButton";
+import { useKeyboardShortcutPlatform } from "../../keyboardShortcut/keyboardShortcutPlatform";
+import { matchesKeyboardShortcut } from "../../keyboardShortcut/useKeyboardShortcut";
+import { Menu } from "../../menu/Menu";
+import { MenuItem } from "../../menu/MenuItem";
+import { defaultStatusIndicatorLabels, type StatusIndicatorStatus } from "../../statusIndicator/StatusIndicator";
+import { StatusMenu, type StatusMenuOption } from "../../statusMenu/StatusMenu";
 import { type TreeNode, TreeView, type TreeViewMove, type TreeViewProps } from "../TreeView";
 import styles from "./TreeView.stories.module.scss";
 
@@ -137,6 +145,7 @@ const meta = {
         filter: { control: false },
         canDrop: { control: false },
         renderActions: { control: false },
+        renderStatus: { control: false },
         className: { control: false },
         slotProps: { control: false },
         labels: { control: false },
@@ -156,7 +165,8 @@ type Story = StoryObj<typeof meta>;
  * **Rules**
  *
  * - Show the start page with a house, a node with children with a folder, a link with a link symbol, every other page with a page.
- * - Show the status as a dot at the end of the row, with the text in its tooltip.
+ * - Show the status as a dot at the end of the row, with the text in its tooltip. Where people change it often, show it as a `StatusMenu`
+ *   with `renderStatus` instead.
  * - Show actions on hover and on the active row.
  * - Never put more than one icon before the name.
  * - A click on a row shows the detail first instead of opening the edit view right away.
@@ -382,5 +392,190 @@ export const KeyboardMove: Story = {
         await waitFor(() => expect(args.onMove).toHaveBeenCalledTimes(1));
         await userEvent.keyboard("{Escape}");
         await expect(canvas.getByText("Careers").closest("[data-cut]")).toBeNull();
+    },
+};
+
+/**
+ * Without the status dots, e.g. in a dialog that picks the new parent of a page, where the status doesn't matter.
+ */
+export const WithoutStatus: Story = {
+    args: {
+        showStatus: false,
+        selectedId: "careers",
+    },
+};
+
+const pageStatuses: StatusMenuOption[] = [{ value: "published" }, { value: "unpublished" }, { value: "archived" }];
+
+function setStatus(nodes: TreeNode[], id: string, status: StatusIndicatorStatus): TreeNode[] {
+    return nodes.map((node) => ({
+        ...node,
+        status: node.id === id ? status : node.status,
+        children: node.children && setStatus(node.children, id, status),
+    }));
+}
+
+function RowStatusMenu({ node, onChange }: { node: TreeNode; onChange: (status: StatusIndicatorStatus) => void }) {
+    const [open, setOpen] = useState(false);
+    if (node.status == null) {
+        return null;
+    }
+    return (
+        <StatusMenu
+            value={node.status}
+            onChange={onChange}
+            options={pageStatuses.map((option) => ({ ...option, disabled: node.id === "home" && option.value === "archived" }))}
+            open={open}
+            onOpenChange={setOpen}
+            placement="bottom-end"
+            aria-label={`Status of ${node.label}: ${defaultStatusIndicatorLabels[node.status]}`}
+        />
+    );
+}
+
+function RowActions({ node }: { node: TreeNode }) {
+    const [open, setOpen] = useState(false);
+    return (
+        <>
+            <IconButton color="secondary" aria-label={`Add page below ${node.label}`} size="small" variant="text">
+                <Icon name="plus" />
+            </IconButton>
+            <Menu
+                open={open}
+                onOpenChange={setOpen}
+                placement="bottom-end"
+                trigger={
+                    <IconButton color="secondary" aria-label={`Actions for ${node.label}`} size="small" variant="text">
+                        <Icon name="more-horizontal" />
+                    </IconButton>
+                }
+            >
+                <MenuItem label="Edit" icon={<Icon name="edit" />} />
+                <MenuItem label="Duplicate" icon={<Icon name="duplicate" />} />
+                <MenuItem label="Delete" icon={<Icon name="trash" />} color="error" />
+            </Menu>
+        </>
+    );
+}
+
+function StatusMenuTree(args: TreeViewProps) {
+    const [nodes, setNodes] = useState(args.nodes);
+    const [expandedIds, setExpandedIds] = useState(args.expandedIds);
+    const [selectedId, setSelectedId] = useState(args.selectedId);
+    return (
+        <TreeView
+            {...args}
+            className={styles.tree}
+            nodes={nodes}
+            expandedIds={expandedIds}
+            onExpandedChange={setExpandedIds}
+            selectedId={selectedId}
+            onSelect={setSelectedId}
+            renderStatus={(node) => <RowStatusMenu node={node} onChange={(status) => setNodes(setStatus(nodes, node.id, status))} />}
+            renderActions={(node) => <RowActions node={node} />}
+        />
+    );
+}
+
+/**
+ * `renderStatus` shows the status as text in every row, here as a `StatusMenu` that changes it in place. The actions appear on hover,
+ * focus, and on the active row; their room is kept, so the statuses stay in one column. In a narrow tree, the status shows only as
+ * its dot, and only the active and the focused row show their actions.
+ */
+export const WithStatusMenu: Story = {
+    args: {
+        selectedId: "jobs",
+    },
+    parameters: { controls: { disable: true } },
+    render: (args) => <StatusMenuTree {...args} />,
+    play: async ({ canvas }) => {
+        await userEvent.click(canvas.getByRole("button", { name: "Status of How to apply: Unpublished" }));
+        await userEvent.click(within(await screen.findByRole("menu")).getByRole("menuitemradio", { name: "Published" }));
+        await waitFor(() => expect(canvas.getByRole("button", { name: "Status of How to apply: Published" })).toBeVisible());
+        await expect(canvas.getByRole("treeitem", { name: "How to apply" })).toHaveAttribute("aria-selected", "false");
+    },
+};
+
+/**
+ * The same tree in a narrow container, e.g. on a phone.
+ */
+export const WithStatusMenuNarrow: Story = {
+    args: {
+        selectedId: "jobs",
+    },
+    parameters: { controls: { disable: true } },
+    render: (args) => (
+        <div className={styles.phone}>
+            <StatusMenuTree {...args} />
+        </div>
+    ),
+    play: async ({ canvas }) => {
+        await expect(canvas.getByRole("button", { name: "Actions for Open positions" })).toBeVisible();
+        await expect(canvas.queryByRole("button", { name: "Actions for Benefits" })).toBeNull();
+
+        await userEvent.click(canvas.getByText("Open positions"));
+        await userEvent.keyboard("{ArrowDown}");
+        await userEvent.tab();
+        await userEvent.tab();
+        await expect(canvas.getByRole("button", { name: "Add page below Benefits" })).toHaveFocus();
+    },
+};
+
+const pasteCopies = fn();
+
+function CopyAndCutTree(args: TreeViewProps) {
+    const apple = useKeyboardShortcutPlatform() === "apple";
+    const [copiedId, setCopiedId] = useState<string>();
+    return (
+        <TreeView
+            {...args}
+            className={styles.tree}
+            onKeyDown={(event) => {
+                const id = event.target instanceof HTMLElement ? event.target.dataset.id : undefined;
+                if (event.defaultPrevented || id == null) {
+                    return;
+                }
+                if (matchesKeyboardShortcut(event, "mod+c", apple)) {
+                    event.preventDefault();
+                    setCopiedId(id);
+                } else if (copiedId != null && matchesKeyboardShortcut(event, "mod+v", apple)) {
+                    event.preventDefault();
+                    pasteCopies(copiedId, id);
+                }
+            }}
+        />
+    );
+}
+
+/**
+ * Copy and paste of your own, here with `mod+c` and `mod+v` in `onKeyDown`, next to the tree's cut and paste. While a node is cut,
+ * `mod+v` moves it and reaches `onKeyDown` with `defaultPrevented` set; `mod+c` ends the cut. So the later of cut and copy is pasted.
+ */
+export const CopyAndCut: Story = {
+    args: {
+        draggable: true,
+    },
+    parameters: { controls: { disable: true } },
+    render: (args) => <CopyAndCutTree {...args} />,
+    play: async ({ args, canvas }) => {
+        pasteCopies.mockClear();
+        const mod = storyModKey();
+        await userEvent.click(canvas.getByText("Imprint"));
+        await userEvent.keyboard(`{${mod}>}c{/${mod}}`);
+        await userEvent.click(canvas.getByText("Products"));
+        await userEvent.keyboard(`{${mod}>}x{/${mod}}`);
+        await userEvent.click(canvas.getByText("Careers"));
+        await userEvent.keyboard(`{${mod}>}v{/${mod}}`);
+        await waitFor(() => expect(args.onMove).toHaveBeenLastCalledWith({ id: "products", targetId: "careers", position: "inside" }));
+        await expect(pasteCopies).not.toHaveBeenCalled();
+
+        await userEvent.keyboard(`{${mod}>}x{/${mod}}`);
+        await userEvent.click(canvas.getByText("Imprint"));
+        await userEvent.keyboard(`{${mod}>}c{/${mod}}`);
+        await expect(canvas.getByText("Careers").closest("[data-cut]")).toBeNull();
+        await userEvent.click(canvas.getByText("Home"));
+        await userEvent.keyboard(`{${mod}>}v{/${mod}}`);
+        await expect(pasteCopies).toHaveBeenLastCalledWith("imprint", "home");
+        await expect(args.onMove).toHaveBeenCalledOnce();
     },
 };

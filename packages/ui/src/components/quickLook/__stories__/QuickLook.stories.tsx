@@ -93,7 +93,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /**
- * Space on the selected file opens quick look, as in the finder; the arrow keys step through the files, Space or Escape
+ * Space on the selected file opens quick look, as in the macOS Finder; the arrow keys step through the files, Space or Escape
  * close it and focus returns to the file.
  *
  * **Rules**

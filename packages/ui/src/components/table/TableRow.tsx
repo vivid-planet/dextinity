@@ -8,6 +8,7 @@ import styles from "./TableRow.module.scss";
  */
 export type TableRowOwnerState = {
     selected: boolean;
+    dropTarget: boolean;
 };
 
 export interface TableRowProps extends Omit<HTMLAttributes<HTMLTableRowElement>, "className" | "children"> {
@@ -20,18 +21,35 @@ export interface TableRowProps extends Omit<HTMLAttributes<HTMLTableRowElement>,
      * @defaultValue `false`
      */
     selected?: boolean;
+    /**
+     * Shows the row as the place where the dragged items go if the user drops them now, e.g. a folder in a list of files. Say where
+     * they go in an announcement too: screen readers don't learn it from the row.
+     *
+     * @defaultValue `false`
+     */
+    dropTarget?: boolean;
     /** Added alongside the component's own classes. */
     className?: string;
 }
 
 /**
- * A row of the table, which shows one item.
+ * A row of the table, which shows one item. A row that takes the focus itself, e.g. with `tabIndex={0}` in a list of files, shows a
+ * focus ring around the whole row.
  */
-export const TableRow = forwardRef<HTMLTableRowElement, TableRowProps>(function TableRow({ children, selected, className, ...restProps }, ref) {
-    const ownerState: TableRowOwnerState = { selected: selected === true };
+export const TableRow = forwardRef<HTMLTableRowElement, TableRowProps>(function TableRow(
+    { children, selected, dropTarget, className, ...restProps },
+    ref,
+) {
+    const ownerState: TableRowOwnerState = { selected: selected === true, dropTarget: dropTarget === true };
 
     return (
-        <tr {...restProps} ref={ref} data-selected={ownerState.selected ? "" : undefined} className={clsx(styles.root, className)}>
+        <tr
+            {...restProps}
+            ref={ref}
+            data-selected={ownerState.selected ? "" : undefined}
+            data-droptarget={ownerState.dropTarget ? "" : undefined}
+            className={clsx(styles.root, className)}
+        >
             {children}
         </tr>
     );

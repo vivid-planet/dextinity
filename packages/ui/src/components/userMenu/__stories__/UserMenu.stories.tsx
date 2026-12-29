@@ -71,10 +71,12 @@ const meta = {
         onOpenChange: fn(),
         children: <UserSettings />,
         onLogout: fn(),
+        footer: "Version 10.17.0",
     },
     argTypes: {
         placement: { control: "select", options: ["bottom-start", "bottom-end", "top-start", "top-end"] },
         children: { control: false },
+        footer: { control: "text" },
         impersonatedUser: { control: "object" },
         labels: { control: false },
         className: { control: false },
@@ -117,6 +119,7 @@ export const WithoutSettings: Story = {
     args: {
         open: true,
         children: undefined,
+        footer: undefined,
     },
 };
 

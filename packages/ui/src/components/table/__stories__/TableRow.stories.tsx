@@ -22,6 +22,7 @@ const meta = {
     argTypes: {
         children: { control: false },
         selected: { control: "boolean" },
+        dropTarget: { control: "boolean" },
         className: { control: false },
     },
     render: (args) => (
@@ -47,4 +48,18 @@ export const Default: Story = {};
  */
 export const Selected: Story = {
     args: { selected: true },
+};
+
+/**
+ * While the user drags items over a row, e.g. a folder in a list of files, the row shows that they go there.
+ */
+export const DropTarget: Story = {
+    args: { dropTarget: true },
+};
+
+/**
+ * A row that takes the focus itself, e.g. in a list of files that the arrow keys move through, shows a ring around the whole row.
+ */
+export const Focusable: Story = {
+    args: { tabIndex: 0, "aria-label": "Senior UX Designer" },
 };

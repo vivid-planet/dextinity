@@ -55,7 +55,7 @@ export interface QuickLookSlotProps {
 }
 
 export interface QuickLookProps extends Omit<HTMLAttributes<HTMLDivElement>, "className" | "children"> {
-    /** Whether quick look is open. Open it with Space on the selected item, e.g. in the finder. */
+    /** Whether quick look is open. Open it with Space on the selected item, e.g. in a list of files. */
     open: boolean;
     /** Called when the close button, Escape, Space, or a click outside requests to close quick look. */
     onOpenChange: (open: boolean) => void;
@@ -82,7 +82,7 @@ function isInteractive(element: EventTarget) {
 }
 
 /**
- * A large preview of a file over everything, e.g. an image in the finder. The arrow keys step through the items; Space or
+ * A large preview of a file over everything, e.g. an image in a library of files. The arrow keys step through the items; Space or
  * Escape close it.
  */
 export const QuickLook = forwardRef<HTMLDivElement, QuickLookProps>(function QuickLook(

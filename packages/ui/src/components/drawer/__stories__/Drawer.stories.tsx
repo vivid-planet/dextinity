@@ -151,6 +151,46 @@ export const Large: Story = {
 };
 
 /**
+ * `closeOnOutsideClick` closes the drawer with a click next to it, which still does what was clicked. For a drawer that people open for a
+ * single choice, such as adding something, and not for one that they keep open while they work in the page.
+ */
+export const CloseOnOutsideClick: Story = {
+    args: { closeOnOutsideClick: true },
+    render: (args, context) => {
+        const [open, setOpen] = useControlledArg(args, "open", context);
+        const [isPublished, setIsPublished] = useState(false);
+        return (
+            <>
+                <Button variant="outlined" onClick={() => setOpen(true)}>
+                    Edit redirect
+                </Button>
+                <Button onClick={() => setIsPublished(true)}>{isPublished ? "Published" : "Publish"}</Button>
+                <Drawer
+                    {...args}
+                    open={open}
+                    onOpenChange={(nextOpen) => {
+                        setOpen(nextOpen);
+                        args.onOpenChange(nextOpen);
+                    }}
+                >
+                    <RedirectForm source={redirects[0]} />
+                </Drawer>
+            </>
+        );
+    },
+    play: async ({ args, canvas }) => {
+        await userEvent.click(canvas.getByRole("button", { name: "Edit redirect" }));
+        await waitFor(() => expect(screen.getByRole("textbox", { name: "Source" })).toHaveFocus());
+        await userEvent.click(screen.getByRole("textbox", { name: "Target" }));
+        await expect(args.onOpenChange).not.toHaveBeenCalled();
+        await userEvent.click(canvas.getByRole("button", { name: "Publish" }));
+        await waitFor(() => expect(args.onOpenChange).toHaveBeenLastCalledWith(false));
+        await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+        await expect(canvas.getByRole("button", { name: "Published" })).toBeVisible();
+    },
+};
+
+/**
  * `modal` dims and blocks the page; a click on the backdrop closes the drawer.
  */
 export const Modal: Story = {

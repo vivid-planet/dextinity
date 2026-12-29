@@ -1224,6 +1224,7 @@
     &:focus-visible {
         outline: none;
         box-shadow: var(--dextinity-focus-ring);
+        @include forced-colors.focus-ring;
     }
 
     .galleryItems[data-view="list"] & {

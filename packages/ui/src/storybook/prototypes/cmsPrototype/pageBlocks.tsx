@@ -158,7 +158,7 @@ export function spaceSummary(fields: Record<string, string>) {
     return `Dynamic · ${label} · ${heights.mobile}–${heights.desktop} px`;
 }
 
-export const textAlignments: { value: string; label: string; icon: ReactNode }[] = [
+const textAlignments: { value: string; label: string; icon: ReactNode }[] = [
     { value: "left", label: "Left", icon: <Icon name="align-left" /> },
     { value: "center", label: "Center", icon: <Icon name="align-center" /> },
     { value: "right", label: "Right", icon: <Icon name="align-right" /> },

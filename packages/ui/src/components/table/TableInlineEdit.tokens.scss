@@ -1,0 +1,12 @@
+@mixin tokens {
+    // Corner radius of the hover fill and focus ring of the value
+    --dextinity-table-inline-edit-radius: var(--dextinity-radius-small);
+    // Fill of the value while it is hovered
+    --dextinity-table-inline-edit-background-hover: var(--dextinity-color-fill-hover);
+    // Color of the edit icon next to the value
+    --dextinity-table-inline-edit-icon-foreground: var(--dextinity-color-text-subtle);
+    // Space between the value and the edit icon
+    --dextinity-table-inline-edit-gap: var(--dextinity-space-1-5);
+    // How far the hover fill of the value reaches past the value, into the padding of the cell
+    --dextinity-table-inline-edit-outset: var(--dextinity-space-1-5);
+}

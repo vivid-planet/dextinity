@@ -1,0 +1,69 @@
+@use "../../theme/forcedColors" as forced-colors;
+
+.root {
+    min-inline-size: 0;
+}
+
+.trigger {
+    display: flex;
+    align-items: center;
+    gap: var(--dextinity-table-inline-edit-gap);
+    box-sizing: content-box;
+    inline-size: 100%;
+    margin: calc(-1 * var(--dextinity-table-inline-edit-outset));
+    padding: var(--dextinity-table-inline-edit-outset);
+    border: 0;
+    border-radius: var(--dextinity-table-inline-edit-radius);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: inherit;
+    cursor: pointer;
+    transition: background-color var(--dextinity-motion-duration-short);
+
+    &:hover {
+        background: var(--dextinity-table-inline-edit-background-hover);
+
+        @include forced-colors.edge;
+    }
+
+    &:focus-visible {
+        outline: none;
+        box-shadow: var(--dextinity-focus-ring-inset);
+
+        @include forced-colors.focus-ring(-2px);
+    }
+}
+
+.value {
+    flex: 1;
+    min-inline-size: 0;
+}
+
+.editIcon {
+    flex: none;
+    color: var(--dextinity-table-inline-edit-icon-foreground);
+    opacity: 0;
+    transition: opacity var(--dextinity-motion-duration-short);
+
+    .trigger:is(:hover, :focus-visible) & {
+        opacity: 1;
+    }
+
+    @media (hover: none), (forced-colors: active) {
+        opacity: 1;
+    }
+}
+
+.field {
+    margin-block: calc(-1 * var(--dextinity-table-inline-edit-outset));
+}
+
+.description {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}

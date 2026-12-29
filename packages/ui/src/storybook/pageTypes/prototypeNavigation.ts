@@ -18,8 +18,7 @@ export interface PrototypeNavigation {
     /** The scope switcher is open; kept while its choice replaces the page, e.g. because the user has no access to it there. */
     scopeSwitcherOpen?: boolean;
     onScopeSwitcherOpenChange?: (open: boolean) => void;
-    /** The prototype's own navigation; without it, `PageTypeShell` shows the career portal's. */
-    navGroups?: SideNavGroup[];
+    navGroups: SideNavGroup[];
     /** Sets the guard asked before leaving the current page, `null` to leave freely. Ends with the page. */
     setLeaveGuard?: (guard: LeaveGuard | null) => void;
     /** Goes on with something that ends the current page's work, after asking its guard. */

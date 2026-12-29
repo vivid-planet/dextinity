@@ -2,7 +2,7 @@ import { createContext, type PropsWithChildren, useContext, useState } from "rea
 
 import { useCmsUsers } from "./CmsUsersContext";
 import { getScopeSites, type Site, sites } from "./contentScope";
-import { canOnSite, type CmsUser } from "./usersData";
+import { canOnSite, type CmsUser, permissionAreas } from "./usersData";
 
 /** The right a user needs to open a section of the CMS; sections that aren't listed are open to everyone. */
 const sectionPermissions: Record<string, string> = {
@@ -31,6 +31,8 @@ interface CmsAccess {
     can: (permissionId: string, onSite?: Site) => boolean;
     /** Whether the user may open a page of the prototype, e.g. `news` or `page-tree/home`. */
     canOpen: (pageId: string) => boolean;
+    /** Identifies the user and their rights on what a page shows. */
+    getAccessKey: (pageId: string) => string;
 }
 
 const CmsAccessContext = createContext<CmsAccess | null>(null);
@@ -55,6 +57,11 @@ export function CmsAccessProvider({ children }: PropsWithChildren) {
         canOpen: (pageId) => {
             const permission = pageId === "news/new" ? "News.update" : sectionPermissions[pageId.split("/")[0]];
             return permission == null || can(permission);
+        },
+        getAccessKey: (pageId) => {
+            const subject = sectionPermissions[pageId.split("/")[0]]?.split(".")[0];
+            const permissions = permissionAreas.find((permissionArea) => permissionArea.subject === subject)?.permissions ?? [];
+            return [user.id, ...permissions.map((permission) => permission.id).filter((id) => can(id))].join(" ");
         },
     };
     return <CmsAccessContext.Provider value={value}>{children}</CmsAccessContext.Provider>;

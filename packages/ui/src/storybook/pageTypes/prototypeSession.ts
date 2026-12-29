@@ -2,6 +2,7 @@ import { createContext, type ReactNode, useContext } from "react";
 
 import type { IconName } from "../../components/icon/iconRegistry";
 import type { ScopeSwitcherProps } from "../../components/scopeSwitcher/ScopeSwitcher";
+import type { StoryAssistantContext } from "../StoryAssistant";
 
 export interface PrototypeSession {
     /** The user the top bar's user menu shows. */
@@ -11,6 +12,8 @@ export interface PrototypeSession {
     banner?: ReactNode;
     /** The content scope the top bar's scope switcher shows and changes. */
     scope?: Pick<ScopeSwitcherProps, "dimensions" | "scopes" | "value" | "onChange">;
+    /** What the AI assistant knows; without it, the assistant shows the career portal's conversation. */
+    assistant?: StoryAssistantContext;
     /** The page with the user's account, which the user menu links to, e.g. `account`; its sections are `account/<section>`. */
     accountPageId?: string;
     /** The app's own entries of the user menu, each leading to a section of the account page, e.g. the MCP connections. */

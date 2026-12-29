@@ -1,3 +1,5 @@
+import { Fragment } from "react";
+
 import { Banner } from "../../../components/banner/Banner";
 import { Button } from "../../../components/button/Button";
 import { EmptyState } from "../../../components/emptyState/EmptyState";
@@ -27,7 +29,7 @@ import { CmsAccessProvider, useCmsAccess } from "./users/CmsAccessContext";
 import { CmsUserDetail } from "./users/CmsUserDetail";
 import { CmsUsers } from "./users/CmsUsers";
 import { CmsUsersProvider, useCmsUsers } from "./users/CmsUsersContext";
-import { getSiteValue, scopeDimensions } from "./users/contentScope";
+import { formatSite, getSiteValue, scopeDimensions } from "./users/contentScope";
 import { type CmsUser, getRoleLabels } from "./users/usersData";
 
 function findTreePage(pages: SitePage[], pageId: string) {
@@ -120,10 +122,12 @@ function ImpersonationBanner({ user }: { user: CmsUser }) {
                     size="small"
                     variant="outlined"
                     color="secondary"
-                    onClick={() => {
-                        endImpersonation();
-                        prototype?.navigate(`users/${user.id}`);
-                    }}
+                    onClick={() =>
+                        prototype?.confirmLeave?.(() => {
+                            endImpersonation();
+                            prototype.navigate(`users/${user.id}`);
+                        })
+                    }
                 >
                     End
                 </Button>
@@ -138,7 +142,7 @@ function ImpersonationBanner({ user }: { user: CmsUser }) {
 function CmsApp() {
     const { pages, initialPages } = useCmsSite();
     const { users, impersonatedUser } = useCmsUsers();
-    const { user, site, sites, setSite, canOpen } = useCmsAccess();
+    const { user, site, sites, setSite, canOpen, getAccessKey } = useCmsAccess();
     const session: PrototypeSession = {
         userName: user.name,
         userRole: getRoleLabels(user),
@@ -154,6 +158,11 @@ function CmsApp() {
                 }
             },
         },
+        assistant: {
+            app: "website",
+            scope: formatSite(site),
+            suggestions: ["What changed since yesterday?", "Which pages haven't been reviewed for long?", "Summarize the latest news"],
+        },
         accountPageId: "account",
         userMenuLinks: [{ label: "MCP connections", icon: "hub", pageId: "account/connections" }],
     };
@@ -162,8 +171,19 @@ function CmsApp() {
             <PrototypeApp
                 prototype={cmsPrototype}
                 navGroups={getNavGroups(canOpen)}
-                renderPage={(pageId) => (canOpen(pageId) ? renderPage(pages, initialPages, pageId) : <PageNotAvailable />)}
+                canOpen={canOpen}
+                renderPage={(pageId) => {
+                    if (!canOpen(pageId)) {
+                        return <PageNotAvailable />;
+                    }
+                    const page = renderPage(pages, initialPages, pageId);
+                    // Starts afresh when the rights change, so that no draft, selection, or undo stays that the user may not have anymore
+                    return page != null ? <Fragment key={getAccessKey(pageId)}>{page}</Fragment> : undefined;
+                }}
                 getPageLabel={(pageId) => {
+                    if (!canOpen(pageId)) {
+                        return "Page not available";
+                    }
                     const [section, id] = pageId.split("/");
                     if (section === "page-tree" && id != null) {
                         return (findTreePage(pages, pageId) ?? findOmittedSamplePage(initialPages, pageId))?.label;
@@ -186,15 +206,15 @@ export function CmsPrototype() {
     const scenario = useScenario();
     return (
         <CmsSiteProvider key={scenario} scenario={scenario}>
-            <AssetLibraryProvider key={scenario} scenario={scenario}>
-                <CmsUsersProvider>
-                    <CmsAccessProvider>
+            <CmsUsersProvider>
+                <CmsAccessProvider>
+                    <AssetLibraryProvider key={scenario} scenario={scenario}>
                         <CmsAccountProvider>
                             <CmsApp />
                         </CmsAccountProvider>
-                    </CmsAccessProvider>
-                </CmsUsersProvider>
-            </AssetLibraryProvider>
+                    </AssetLibraryProvider>
+                </CmsAccessProvider>
+            </CmsUsersProvider>
         </CmsSiteProvider>
     );
 }

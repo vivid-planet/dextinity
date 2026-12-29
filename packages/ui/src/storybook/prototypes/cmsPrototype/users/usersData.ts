@@ -353,12 +353,16 @@ export function getPermissionGrant(user: CmsUser, permission: Permission): Permi
 // Assets, users, and settings belong to the whole project, not to a site
 const projectWideSubjects: PermissionSubject[] = ["Asset", "User", "Settings"];
 
+export function isProjectWide(permission: Permission) {
+    return projectWideSubjects.includes(permission.subject);
+}
+
 /** Whether a user has a right on a site: through an access that covers the site, or through any access for what the sites share. */
 export function canOnSite(user: CmsUser, permissionId: string, site: Site) {
-    const subject = findPermission(permissionId)?.subject;
-    const isProjectWide = subject != null && projectWideSubjects.includes(subject);
+    const permission = findPermission(permissionId);
+    const appliesEverywhere = permission != null && isProjectWide(permission);
     return user.roles.some(
-        (assignment) => getAssignmentGrant(assignment, permissionId).allowed && (isProjectWide || getScopeSites(assignment.scope).includes(site)),
+        (assignment) => getAssignmentGrant(assignment, permissionId).allowed && (appliesEverywhere || getScopeSites(assignment.scope).includes(site)),
     );
 }
 
@@ -375,7 +379,9 @@ export function getCaslRules(user: CmsUser) {
         lines.push(`// ${findRole(assignment.roleId).label} · ${formatScope(assignment.scope)}${adjusted}`);
         for (const permission of allPermissions) {
             if (getAssignmentGrant(assignment, permission.id).allowed) {
-                lines.push(`can("${permission.action}", "${permission.subject}"${caslConditions(assignment.scope)});`);
+                lines.push(
+                    `can("${permission.action}", "${permission.subject}"${isProjectWide(permission) ? "" : caslConditions(assignment.scope)});`,
+                );
             }
         }
     }

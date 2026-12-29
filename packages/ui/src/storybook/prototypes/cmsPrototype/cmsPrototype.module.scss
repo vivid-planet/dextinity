@@ -522,7 +522,8 @@
         transition: none;
     }
 
-    .previewPage:not([data-highlights]) & {
+    // While its size changes, the space shows even without highlights
+    .previewPage:not([data-highlights]) &:not([data-dragging]) {
         background: none;
         box-shadow: none;
     }
@@ -553,7 +554,7 @@
         opacity: 1;
     }
 
-    .previewPage:not([data-highlights]) & {
+    .previewPage[data-live]:not([data-highlights]) & {
         display: none;
     }
 }

@@ -161,6 +161,12 @@ const paletteFormat = "application/x-dextinity-block";
 /** A palette next to the list, whose entry is dragged to its place. */
 function DropFromOutsideBlockList(props: BlockListProps) {
     const [blocks, setBlocks] = useState(initialBlocks);
+    const insertText = (index: number) =>
+        setBlocks((current) => [
+            ...current.slice(0, index),
+            { id: `text-${Date.now()}`, title: "New text", summary: "Text", icon: <Icon name="heading" />, visible: true },
+            ...current.slice(index),
+        ]);
     return (
         <div className={styles.syncLayout}>
             <div
@@ -176,14 +182,14 @@ function DropFromOutsideBlockList(props: BlockListProps) {
             </div>
             <BlockList
                 {...props}
+                onAdd={(index) => {
+                    props.onAdd?.(index);
+                    insertText(index);
+                }}
                 acceptsDrop={({ types }) => types.includes(paletteFormat)}
                 onInsertDrop={(index, dataTransfer) => {
                     props.onInsertDrop?.(index, dataTransfer);
-                    setBlocks((current) => [
-                        ...current.slice(0, index),
-                        { id: `text-${Date.now()}`, title: "New text", summary: "Text", icon: <Icon name="heading" />, visible: true },
-                        ...current.slice(index),
-                    ]);
+                    insertText(index);
                 }}
             >
                 {blocks.map((block) => (
@@ -211,6 +217,8 @@ export const DropFromOutside: Story = {
         await drag("drop", addButton);
         await waitFor(() => expect(args.onInsertDrop).toHaveBeenLastCalledWith(4, expect.anything()));
         await expect(canvas.getByText("New text")).toBeVisible();
+        await userEvent.click(addButton);
+        await expect(canvas.getAllByText("New text")).toHaveLength(2);
     },
 };
 

@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 
 import { Icon } from "../../../components/icon/Icon";
 import { findImage, findVideo } from "./blockAssets";
+import { focalPosition } from "./cmsData";
 import styles from "./cmsPrototype.module.scss";
 import {
     activeMediaType,
@@ -81,7 +82,12 @@ export function MediaBlockPreview({
             style={{ "--ratio": cssAspectRatio(aspectRatio) } as CSSProperties}
         >
             {type !== "image" && <VideoPreview fields={fields} type={type} />}
-            {type === "image" && (image != null ? <img src={image.src} alt={image.alt ?? ""} /> : <MediaPlaceholder kind="image" />)}
+            {type === "image" &&
+                (image != null ? (
+                    <img src={image.src} alt={image.alt ?? ""} style={{ objectPosition: focalPosition(image) }} />
+                ) : (
+                    <MediaPlaceholder kind="image" />
+                ))}
         </div>
     );
 }

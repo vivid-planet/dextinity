@@ -159,6 +159,7 @@ describe("EditLayout", () => {
             </EditLayout>,
         );
         expect(root.hasAttribute("data-resizable")).toBe(false);
+        expect(root.style.getPropertyValue("--_panel-width")).toBe("480px");
         expect(screen.queryByRole("separator")).toBeNull();
 
         rerender(

@@ -37,7 +37,7 @@ export function setLinkablePages(pages: SitePage[]) {
     linkablePages = flattenPages(pages);
 }
 
-export function findLinkedPage(fields: Fields) {
+function findLinkedPage(fields: Fields) {
     return linkablePages.find(({ id }) => id === fields[linkKeys.targetPage]);
 }
 

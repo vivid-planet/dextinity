@@ -22,12 +22,13 @@
             max(
                     var(--dextinity-edit-layout-sticky-offset),
                     var(--dextinity-edit-layout-header-sticky-offset) + var(--_header-block-size, 0px) + var(--dextinity-edit-layout-header-spacing)
-                ) + var(--_outer-sticky-stack)
+                ) +
+                var(--_outer-sticky-stack)
         );
     }
 
     &[data-variant="page"] {
-        // With a width set through the resize handle, `--_panel-width` is set. The panel stays within its smallest and largest width, and
+        // With `panelWidth`, `--_panel-width` is set. The panel stays within its smallest and largest width, and
         // gets narrower when the preview would get narrower than its smallest width. Without it, `--_resized-columns` is invalid and the
         // token's width applies.
         --_resized-columns: minmax(0, 1fr)

@@ -13,8 +13,6 @@ export const buttonVariants = [
     { value: "text400", label: "Text large" },
 ] as const;
 
-export type ButtonVariant = (typeof buttonVariants)[number]["value"];
-
 /** The icons a button can have by their name in the CMS, with the icon that shows them here. Those without a similar one are left out. */
 export const buttonIcons: Record<string, IconName> = {
     "arrow-left": "arrow-left",

@@ -1,14 +1,13 @@
-import { type DragEvent, Fragment, type PropsWithChildren, useState } from "react";
+import { type DragEvent, type KeyboardEvent, type PropsWithChildren, useRef, useState } from "react";
 
-import { FilterChip } from "../../../components/filterChip/FilterChip";
 import { Icon } from "../../../components/icon/Icon";
 import { IconButton } from "../../../components/iconButton/IconButton";
 import { Input } from "../../../components/input/Input";
 import { SegmentedControl } from "../../../components/segmentedControl/SegmentedControl";
 import { Tooltip } from "../../../components/tooltip/Tooltip";
 import styles from "./cmsPrototype.module.scss";
-import { blockCategories, blockTypes, type PageBlockType } from "./pageBlocks";
-import type { BlockSnippet, EditorPreferences } from "./useEditorPreferences";
+import { blockCategories, blockTypes, matchBlockTypes, type PageBlockType } from "./pageBlocks";
+import type { EditorPreferences } from "./useEditorPreferences";
 
 /** The data type of a dragged block type, so the preview accepts only drags from the gallery. */
 export const blockTypeDragFormat = "application/x-dextinity-block-type";
@@ -67,48 +66,57 @@ interface BlockGalleryProps {
     preferences: EditorPreferences;
     onPreferencesChange: (change: Partial<EditorPreferences>) => void;
     onSelect: (type: PageBlockType) => void;
-    /** Snippets whose blocks fit into the list. */
-    snippets: BlockSnippet[];
-    onInsertSnippet: (snippet: BlockSnippet) => void;
-    onDeleteSnippet: (snippet: BlockSnippet) => void;
     /** Called while a type is dragged from the gallery, to show where it can be dropped in the preview. */
     onDragTypeChange: (type: PageBlockType | null) => void;
 }
 
-function startDrag(event: DragEvent<HTMLButtonElement>, type: PageBlockType, onDragTypeChange: (type: PageBlockType | null) => void) {
-    event.dataTransfer.setData(blockTypeDragFormat, type);
-    event.dataTransfer.effectAllowed = "copy";
-    onDragTypeChange(type);
+/** The button the arrow key goes to: the next one in reading direction, or the closest one in the row above or below. */
+function findNeighbor(buttons: HTMLElement[], current: HTMLElement, key: string) {
+    const index = buttons.indexOf(current);
+    if (key === "ArrowLeft" || key === "ArrowRight") {
+        return buttons[index + (key === "ArrowRight" ? 1 : -1)];
+    }
+    const from = current.getBoundingClientRect();
+    const rows = buttons
+        .map((button) => ({ button, box: button.getBoundingClientRect() }))
+        .filter(({ box }) => (key === "ArrowDown" ? box.top >= from.bottom : box.bottom <= from.top))
+        .map(({ button, box }) => ({ button, rowDistance: Math.abs(box.top - from.top), distance: Math.abs(box.left - from.left) }))
+        .sort((first, second) => first.rowDistance - second.rowDistance || first.distance - second.distance);
+    return rows[0]?.button;
 }
 
 /**
- * The blocks to add, as cards with a sketch of each: the latest types the user added and their favorites first, then by category. Each card can be
- * clicked, or dragged to its place in the preview.
+ * All blocks to add, each once: as tiles with a sketch, the favorites first, or as a list by category with a description. A block can be
+ * clicked, or dragged to its place in the preview. From the search, Enter adds the first result and the arrow keys go to the blocks.
  */
 export function BlockGallery({
     types,
     preferences,
     onPreferencesChange,
     onSelect,
-    snippets,
-    onInsertSnippet,
-    onDeleteSnippet,
     onDragTypeChange,
     children,
 }: PropsWithChildren<BlockGalleryProps>) {
     const [query, setQuery] = useState("");
-    const [category, setCategory] = useState<string | null>(null);
-    const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    const matches = types.filter((type) => {
-        const { label, description, keywords = [], category: typeCategory } = blockTypes[type];
-        const text = [label, description, ...keywords].join(" ").toLowerCase();
-        return (category == null || typeCategory === category) && words.every((word) => text.includes(word));
-    });
-    const isBrowsing = words.length === 0 && category == null;
+    const rootRef = useRef<HTMLDivElement>(null);
+    const isSearching = query.trim() !== "";
+    const matches = matchBlockTypes(types, query);
     const favorites = preferences.favoriteTypes.filter((type) => types.includes(type));
-    const latest = preferences.recentTypes.filter((type) => types.includes(type)).slice(0, 4);
-    const categories = blockCategories.filter(({ value }) => types.some((type) => blockTypes[type].category === value));
-    const isGrid = preferences.galleryView === "grid";
+    const others = types.filter((type) => !favorites.includes(type));
+    const sections = isSearching
+        ? [{ title: matches.length === 1 ? "1 block" : `${matches.length} blocks`, types: matches }]
+        : preferences.galleryView === "grid"
+          ? [
+                { title: "Favorites", types: favorites },
+                { title: favorites.length > 0 ? "More blocks" : "All blocks", types: others },
+            ]
+          : [
+                ...blockCategories.map(({ value, label }) => ({
+                    title: label,
+                    types: types.filter((type) => blockTypes[type].category === value),
+                })),
+                { title: "Other", types: types.filter((type) => !blockCategories.some(({ value }) => blockTypes[type].category === value)) },
+            ];
 
     function toggleFavorite(type: PageBlockType) {
         onPreferencesChange({
@@ -118,27 +126,30 @@ export function BlockGallery({
         });
     }
 
-    const section = (title: string, sectionTypes: PageBlockType[]) =>
-        sectionTypes.length > 0 && (
-            <section className={styles.gallerySection} aria-label={title}>
-                <h3 className={styles.galleryHeading}>{title}</h3>
-                <ul className={styles.galleryItems} data-view={preferences.galleryView}>
-                    {sectionTypes.map((type) => (
-                        <GalleryCard
-                            key={type}
-                            type={type}
-                            isFavorite={favorites.includes(type)}
-                            onToggleFavorite={() => toggleFavorite(type)}
-                            onSelect={() => onSelect(type)}
-                            onDragTypeChange={onDragTypeChange}
-                        />
-                    ))}
-                </ul>
-            </section>
-        );
+    function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+        const { target, key } = event;
+        if (!(target instanceof HTMLElement) || event.nativeEvent.isComposing) {
+            return;
+        }
+        const buttons = [...(rootRef.current?.querySelectorAll<HTMLElement>("[data-gallery-item]") ?? [])];
+        const search = rootRef.current?.querySelector<HTMLElement>("input[type='search']");
+        if (target === search) {
+            if (key === "ArrowDown" && buttons.length > 0) {
+                event.preventDefault();
+                buttons[0].focus();
+            } else if (key === "Enter" && isSearching && matches.length > 0) {
+                event.preventDefault();
+                onSelect(matches[0]);
+            }
+        } else if (buttons.includes(target) && key.startsWith("Arrow")) {
+            event.preventDefault();
+            const neighbor = findNeighbor(buttons, target, key) ?? (key === "ArrowUp" ? search : undefined);
+            neighbor?.focus();
+        }
+    }
 
     return (
-        <div className={styles.gallery}>
+        <div ref={rootRef} className={styles.gallery} onKeyDown={onKeyDown}>
             <div className={styles.galleryTools}>
                 <Input
                     type="search"
@@ -155,139 +166,88 @@ export function BlockGallery({
                     value={preferences.galleryView}
                     onChange={(galleryView) => onPreferencesChange({ galleryView })}
                     options={[
-                        { value: "grid", icon: <Icon name="grid" />, "aria-label": "Cards with preview" },
-                        { value: "list", icon: <Icon name="list" />, "aria-label": "Compact list" },
+                        { value: "grid", icon: <Icon name="grid" />, "aria-label": "Tiles" },
+                        { value: "list", icon: <Icon name="list" />, "aria-label": "List with descriptions" },
                     ]}
                 />
             </div>
-            {categories.length > 1 && (
-                <div className={styles.galleryCategories} role="group" aria-label="Categories">
-                    <FilterChip selected={category == null} onClick={() => setCategory(null)}>
-                        All
-                    </FilterChip>
-                    {categories.map(({ value, label }) => (
-                        <FilterChip key={value} selected={category === value} onClick={() => setCategory(category === value ? null : value)}>
-                            {label}
-                        </FilterChip>
-                    ))}
-                </div>
+            {!isSearching && children}
+            {sections.map(
+                ({ title, types: sectionTypes }) =>
+                    sectionTypes.length > 0 && (
+                        <section key={title} className={styles.gallerySection} aria-label={title}>
+                            <h3 className={styles.galleryHeading}>{title}</h3>
+                            <ul className={styles.galleryItems} data-view={preferences.galleryView}>
+                                {sectionTypes.map((type) => (
+                                    <GalleryItem
+                                        key={type}
+                                        type={type}
+                                        view={preferences.galleryView}
+                                        isFirstResult={isSearching && type === matches[0]}
+                                        isFavorite={favorites.includes(type)}
+                                        onToggleFavorite={() => toggleFavorite(type)}
+                                        onSelect={() => onSelect(type)}
+                                        onDragTypeChange={onDragTypeChange}
+                                    />
+                                ))}
+                            </ul>
+                        </section>
+                    ),
             )}
-            {isBrowsing && latest.length > 0 && (
-                <section className={styles.gallerySection} aria-label="Latest blocks">
-                    <h3 className={styles.galleryHeading}>Latest blocks</h3>
-                    <ul className={styles.latestBlocks}>
-                        {latest.map((type) => (
-                            <li key={type}>
-                                <button
-                                    type="button"
-                                    className={styles.latestBlock}
-                                    draggable
-                                    onDragStart={(event) => startDrag(event, type, onDragTypeChange)}
-                                    onDragEnd={() => onDragTypeChange(null)}
-                                    onClick={() => onSelect(type)}
-                                >
-                                    {blockTypes[type].icon}
-                                    {blockTypes[type].label}
-                                </button>
-                            </li>
-                        ))}
-                    </ul>
-                </section>
-            )}
-            {children}
-            {isBrowsing && snippets.length > 0 && (
-                <section className={styles.gallerySection} aria-label="My snippets">
-                    <h3 className={styles.galleryHeading}>My snippets</h3>
-                    <ul className={styles.snippetList}>
-                        {snippets.map((snippet) => (
-                            <li key={snippet.id} className={styles.snippet}>
-                                <button type="button" className={styles.snippetButton} onClick={() => onInsertSnippet(snippet)}>
-                                    <Icon name="save" />
-                                    <span className={styles.snippetText}>
-                                        <strong>{snippet.name}</strong>
-                                        <span>
-                                            {snippet.blocks.length === 1
-                                                ? blockTypes[snippet.blocks[0].type].label
-                                                : `${snippet.blocks.length} blocks`}
-                                        </span>
-                                    </span>
-                                </button>
-                                <Tooltip content="Delete snippet">
-                                    <IconButton
-                                        variant="text"
-                                        color="secondary"
-                                        size="small"
-                                        aria-label={`Delete snippet “${snippet.name}”`}
-                                        onClick={() => onDeleteSnippet(snippet)}
-                                    >
-                                        <Icon name="trash" />
-                                    </IconButton>
-                                </Tooltip>
-                            </li>
-                        ))}
-                    </ul>
-                </section>
-            )}
-            {isBrowsing ? (
-                <>
-                    {section("Favorites", favorites)}
-                    {categories.map(({ value, label }) => (
-                        <Fragment key={value}>
-                            {section(
-                                label,
-                                types.filter((type) => blockTypes[type].category === value),
-                            )}
-                        </Fragment>
-                    ))}
-                    {section(
-                        "Other",
-                        types.filter((type) => !categories.some(({ value }) => blockTypes[type].category === value)),
-                    )}
-                </>
-            ) : matches.length > 0 ? (
-                section(words.length > 0 ? "Results" : (categories.find(({ value }) => value === category)?.label ?? "Blocks"), matches)
+            {isSearching && matches.length === 0 ? (
+                <p className={styles.galleryEmpty}>No block matches “{query.trim()}”.</p>
             ) : (
-                <p className={styles.insertionHint}>No block matches your search.</p>
+                <p className={styles.dragHint}>Tip: drag a block to its place in the preview.</p>
             )}
-            {isGrid && <p className={styles.insertionHint}>Tip: drag a card to its place in the preview.</p>}
         </div>
     );
 }
 
-function GalleryCard({
+function GalleryItem({
     type,
+    view,
+    isFirstResult,
     isFavorite,
     onToggleFavorite,
     onSelect,
     onDragTypeChange,
 }: {
     type: PageBlockType;
+    view: EditorPreferences["galleryView"];
+    /** Whether Enter in the search adds this block. */
+    isFirstResult: boolean;
     isFavorite: boolean;
     onToggleFavorite: () => void;
     onSelect: () => void;
     onDragTypeChange: (type: PageBlockType | null) => void;
 }) {
-    const { label, description, icon } = blockTypes[type];
+    const { label, description } = blockTypes[type];
+    const button = (
+        <button
+            type="button"
+            className={styles.galleryButton}
+            data-gallery-item
+            data-active={isFirstResult ? "" : undefined}
+            draggable
+            onDragStart={(event: DragEvent<HTMLButtonElement>) => {
+                event.dataTransfer.setData(blockTypeDragFormat, type);
+                event.dataTransfer.effectAllowed = "copy";
+                onDragTypeChange(type);
+            }}
+            onDragEnd={() => onDragTypeChange(null)}
+            onClick={onSelect}
+        >
+            <BlockTypeSketch type={type} />
+            <span className={styles.galleryText}>
+                <span className={styles.galleryLabel}>{label}</span>
+                {view === "list" && <span className={styles.galleryDescription}>{description}</span>}
+            </span>
+        </button>
+    );
 
     return (
-        <li className={styles.galleryCard}>
-            <button
-                type="button"
-                className={styles.galleryCardButton}
-                draggable
-                onDragStart={(event) => startDrag(event, type, onDragTypeChange)}
-                onDragEnd={() => onDragTypeChange(null)}
-                onClick={onSelect}
-            >
-                <BlockTypeSketch type={type} />
-                <span className={styles.galleryCardText}>
-                    <span className={styles.galleryCardTitle}>
-                        <span className={styles.galleryCardIcon}>{icon}</span>
-                        {label}
-                    </span>
-                    <span className={styles.galleryCardDescription}>{description}</span>
-                </span>
-            </button>
+        <li className={styles.galleryItem}>
+            {view === "grid" ? <Tooltip content={description}>{button}</Tooltip> : button}
             <Tooltip content={isFavorite ? "Remove from favorites" : "Add to favorites"}>
                 <IconButton
                     variant="text"

@@ -1,4 +1,4 @@
-import { createContext, type CSSProperties, type KeyboardEvent, type ReactNode, useContext, useState } from "react";
+import { createContext, type CSSProperties, type KeyboardEvent, type ReactNode, useContext, useRef, useState } from "react";
 
 import { Block } from "../../../components/blockList/Block";
 import { BlockList } from "../../../components/blockList/BlockList";
@@ -47,13 +47,13 @@ import {
 /** What the block lists and fields change; the editor applies it to the page's blocks. */
 export interface PageBlockActions {
     open: (id: string) => void;
-    add: (address: ListAddress, index: number, list: BlockListDefinition) => void;
+    /** Asks for the type of the new block in a menu at the button that was clicked. */
+    add: (address: ListAddress, index: number, list: BlockListDefinition, button: HTMLElement) => void;
     reorder: (address: ListAddress, fromIndex: number, toIndex: number) => void;
     duplicate: (address: ListAddress, ids: string[]) => void;
     copy: (blocks: PageBlock[]) => void;
     /** Copies the blocks and removes them, to paste them somewhere else. */
     cut: (address: ListAddress, blocks: PageBlock[]) => void;
-    saveSnippet: (blocks: PageBlock[]) => void;
     paste: (address: ListAddress, index: number, list: BlockListDefinition) => void;
     remove: (address: ListAddress, ids: string[]) => void;
     setVisible: (ids: string[], visible: boolean) => void;
@@ -166,7 +166,6 @@ function BlockMenu({ block, place, hasEdit }: { block: PageBlock; place: BlockPl
                 icon={<Icon name={block.visible ? "eye-off" : "eye"} />}
                 onClick={() => actions.setVisible([block.id], !block.visible)}
             />
-            <MenuItem label="Save as snippet" icon={<Icon name="save" />} onClick={() => actions.saveSnippet([block])} />
             <MenuSeparator />
             <MenuItem
                 label="Delete"
@@ -212,6 +211,7 @@ export function BlockListEditor({
     const { actions, clipboard, hoveredIds, showErrors, changedIds, showHiddenInside, rowRef } = useBlockEditor();
     const [checkedIds, setCheckedIds] = useState<string[]>([]);
     const blockIds = blocks.map((block) => block.id);
+    const addButtonRef = useRef<HTMLButtonElement>(null);
     const selectedIds = checkedIds.filter((id) => blockIds.includes(id));
     const selectedBlocks = blocks.filter((block) => selectedIds.includes(block.id));
     const hasSelection = selectedIds.length > 0;
@@ -254,7 +254,6 @@ export function BlockListEditor({
         { label: "Show", icon: <Icon name="eye" />, onClick: () => actions.setVisible(selectedIds, true) },
         { label: "Hide", icon: <Icon name="eye-off" />, onClick: () => actions.setVisible(selectedIds, false) },
         { label: "Copy", icon: <Icon name="copy" />, onClick: () => actions.copy(selectedBlocks) },
-        { label: "Save as snippet", icon: <Icon name="save" />, onClick: () => actions.saveSnippet(selectedBlocks) },
         ...(canChange
             ? [
                   {
@@ -297,7 +296,18 @@ export function BlockListEditor({
                     />
                 }
                 onReorder={canChange ? (fromIndex, toIndex) => actions.reorder(address, fromIndex, toIndex) : undefined}
-                onAdd={canChange ? (index) => actions.add(address, index, list) : undefined}
+                onClickCapture={(event) => {
+                    addButtonRef.current = event.target instanceof Element ? event.target.closest("button") : null;
+                }}
+                onAdd={
+                    canChange
+                        ? (index) => {
+                              if (addButtonRef.current != null) {
+                                  actions.add(address, index, list, addButtonRef.current);
+                              }
+                          }
+                        : undefined
+                }
             >
                 {blocks.map((block, index) => {
                     const error = blockError(block);

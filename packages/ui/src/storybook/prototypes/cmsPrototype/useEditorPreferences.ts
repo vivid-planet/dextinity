@@ -1,13 +1,6 @@
 import { useState } from "react";
 
-import type { PageBlock, PageBlockType } from "./pageBlocks";
-
-/** Blocks saved under a name, to insert them on any page. */
-export interface BlockSnippet {
-    id: string;
-    name: string;
-    blocks: PageBlock[];
-}
+import type { PageBlockType } from "./pageBlocks";
 
 /** The editor's personal settings, kept in the browser like a user's preferences. */
 export interface EditorPreferences {
@@ -21,7 +14,6 @@ export interface EditorPreferences {
     showChanges: boolean;
     /** Shows spaces and anchors in the preview, which are invisible on the website. */
     showLayoutHighlights: boolean;
-    snippets: BlockSnippet[];
 }
 
 const defaultPreferences: EditorPreferences = {
@@ -32,7 +24,6 @@ const defaultPreferences: EditorPreferences = {
     isFocusMode: false,
     showChanges: true,
     showLayoutHighlights: true,
-    snippets: [],
 };
 
 const storageKey = "dextinity-cms-prototype-editor-preferences";

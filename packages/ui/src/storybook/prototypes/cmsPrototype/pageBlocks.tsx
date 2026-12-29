@@ -491,6 +491,20 @@ export interface RemovedBlock {
     block: PageBlock;
 }
 
+/** The types whose name, description, or keywords contain every word. Types whose name starts with the search come first. */
+export function matchBlockTypes(types: PageBlockType[], query: string) {
+    const text = query.trim().toLowerCase();
+    const words = text.split(/\s+/).filter(Boolean);
+    const startsWithQuery = (type: PageBlockType) => blockTypes[type].label.toLowerCase().startsWith(text);
+    return types
+        .filter((type) => {
+            const { label, description, keywords = [] } = blockTypes[type];
+            const searchText = [label, description, ...keywords].join(" ").toLowerCase();
+            return words.every((word) => searchText.includes(word));
+        })
+        .sort((first, second) => Number(startsWithQuery(second)) - Number(startsWithQuery(first)));
+}
+
 /** Removes the blocks of one list and returns where they were, to put them back on undo. */
 export function removeFromList(blocks: PageBlock[], address: ListAddress, ids: string[]) {
     const removed: RemovedBlock[] = [];

@@ -60,7 +60,9 @@ interface PreviewProps {
     isFocusMode: boolean;
     /** The type dragged from the block gallery: the lists that take it show where it can be dropped. */
     dragType: PageBlockType | null;
-    onInsert: (address: ListAddress, index: number, list: BlockListDefinition) => void;
+    onInsert: (address: ListAddress, index: number, list: BlockListDefinition, button: HTMLElement) => void;
+    /** Where a block is being inserted: its + stays while the menu is open. */
+    insertTarget: { address: ListAddress; index: number } | null;
     onDropType: (address: ListAddress, index: number, list: BlockListDefinition, type: PageBlockType) => void;
     onTextChange: (id: string, fieldKey: string, text: string) => void;
 }
@@ -382,7 +384,12 @@ function PreviewBlock({
     const isSelected = props.selectedId === block.id;
     const isHovered = props.hoveredId === block.id;
     const isDimmed = props.isFocusMode && props.selectedId != null && !props.isInsideSelected && !props.selectedPathIds.includes(block.id);
-    const canInsert = isHovered && !props.isLiveView && !list.isFixed && props.dragType == null;
+    const isInsertTarget =
+        props.insertTarget != null &&
+        props.insertTarget.address.parentId === address.parentId &&
+        props.insertTarget.address.listKey === address.listKey &&
+        props.insertTarget.index === index + 1;
+    const canInsert = (isInsertTarget || (isHovered && props.insertTarget == null)) && !props.isLiveView && !list.isFixed && props.dragType == null;
     return (
         // The preview stands in for the website in an iframe: a click picks the innermost block, the block list is the accessible way
         <div
@@ -423,7 +430,7 @@ function PreviewBlock({
                     title={`Insert into “${list.label}” below`}
                     onClick={(event) => {
                         event.stopPropagation();
-                        props.onInsert(address, index + 1, list);
+                        props.onInsert(address, index + 1, list, event.currentTarget);
                     }}
                 >
                     +

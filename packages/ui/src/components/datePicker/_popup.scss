@@ -1,6 +1,6 @@
 @use "../../theme/forcedColors" as forced-colors;
 
-// The popups of the date pickers: the calendar and the DateTimePicker's list of times.
+// The popups of the date pickers: the calendar and the list of times.
 
 @mixin positioner {
     // The layer of the other popups, e.g. `Menu`, so the popup opens above a `Dialog` or `Drawer` that holds the field

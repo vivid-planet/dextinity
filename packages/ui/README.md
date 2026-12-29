@@ -97,7 +97,7 @@ Components are pure UI and always controlled: a value comes with its change hand
 - **Colors** — a prop that picks a color is `color`, not `tone`.
 - **Values** — a value with the same meaning has the same name in every component. For example, the status colors use the words of `Field`'s `state`: `success`, `warning`, `error`.
 - **Sizes** — `size` takes `small`, `default`, and `large`, and `xlarge` when a component needs a larger one. The default is `default`. Don't use abbreviations such as `md` or `lg`.
-- **Disabled values** — an option object disables itself with a `disabled` field: `{ value, label, disabled }`. Where the values aren't such option objects, a callback named `is<Thing>Disabled` disables them: `Combobox`'s `isOptionDisabled`, the date pickers' `isDateDisabled`, `DateTimePicker`'s `isTimeDisabled`.
+- **Disabled values** — an option object disables itself with a `disabled` field: `{ value, label, disabled }`. Where the values aren't such option objects, a callback named `is<Thing>Disabled` disables them: `Combobox`'s `isOptionDisabled`, the date pickers' `isDateDisabled`, the time pickers' `isTimeDisabled`.
 
 ### Form controls and `Field`
 
@@ -276,7 +276,7 @@ The `@dextinity-ui` group starts `dextinity-ui`. Start `storybook-dextinity-ui` 
 
 ### Prototypes
 
-`Prototypes` shows clickable prototypes of whole apps, e.g. a website CMS: the navigation and links open the pages, which are the live examples of the page types. The page is kept in the location's hash, so a reload keeps it.
+`Prototypes` shows clickable prototypes of whole apps, e.g. a website CMS: the navigation and links open the pages. The page is kept in the location's hash, so a reload keeps it.
 
 A prototype can have switches for the cases of its concept that aren't part of the design, e.g. the user's role: list them in the `menus` of its `Prototype`, so that the Workbench shows them, and in the toolbar settings of `.storybook/manager.tsx`.
 

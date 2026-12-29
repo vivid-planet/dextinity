@@ -1,3 +1,5 @@
+@use "../../../theme/forcedColors" as forced-colors;
+
 .muted {
     color: var(--dextinity-color-text-subtle);
 }
@@ -48,6 +50,7 @@
     &:focus-visible {
         outline: none;
         box-shadow: var(--dextinity-focus-ring);
+        @include forced-colors.focus-ring;
     }
 }
 
@@ -226,6 +229,7 @@
     &:focus-visible {
         outline: none;
         box-shadow: var(--dextinity-focus-ring);
+        @include forced-colors.focus-ring;
     }
 }
 
@@ -304,50 +308,300 @@
     }
 }
 
-.previewBlock {
-    display: block;
-    inline-size: 100%;
-    margin-block-end: 8px;
-    padding: 10px 12px;
-    border: 0;
-    border-radius: 6px;
-    background: none;
-    color: inherit;
-    font: inherit;
-    text-align: start;
-    cursor: pointer;
+.siteFooter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    justify-content: space-between;
+    padding: 18px 26px;
+    border-block-start: 1px solid #e6e2da;
+    background: #fff;
+    color: #646a73;
+    font-family: system-ui, sans-serif;
+    font-size: 13px;
+}
 
-    &:hover {
-        box-shadow: inset 0 0 0 1px #c9c3b8;
+.previewPage {
+    position: relative;
+    margin: -22px -26px;
+}
+
+.previewBlock {
+    position: relative;
+    cursor: pointer;
+    transition: box-shadow var(--dextinity-motion-duration-short) var(--dextinity-motion-easing);
+
+    &[data-hovered] {
+        box-shadow: inset 0 0 0 1.5px var(--dextinity-color-accent);
     }
 
     &[data-selected] {
-        box-shadow: inset 0 0 0 2px var(--dextinity-color-accent);
+        z-index: 1;
+        box-shadow:
+            inset 0 0 0 2px var(--dextinity-color-accent),
+            0 0 0 4px color-mix(in srgb, var(--dextinity-color-accent) 20%, transparent);
     }
 
-    &:focus-visible {
-        outline: none;
-        box-shadow: var(--dextinity-focus-ring);
+    // Hidden blocks stay in the preview, hatched, so they can be prepared; the live view leaves them out
+    &[data-hidden] {
+        opacity: 0.55;
+
+        &::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: repeating-linear-gradient(-45deg, rgb(0 0 0 / 7%) 0 6px, transparent 6px 12px);
+            pointer-events: none;
+        }
+
+        .previewBlock[data-hidden] {
+            opacity: 1;
+
+            &::after {
+                content: none;
+            }
+        }
     }
 
-    p {
-        margin: 0;
+    &[data-type="contentGroup"] {
+        padding-inline: 26px;
+        background-color: #fff;
+
+        // The empty list's margin stays inside the group's background
+        &:has(> .emptyList) {
+            display: flow-root;
+        }
+    }
+
+    &[data-background="Background 2"] {
+        background-color: #f2f3f5;
+    }
+
+    &[data-background="Background 3"] {
+        background-color: #eaf1fb;
+    }
+
+    &[data-type="keyFact"] {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        font-family: system-ui, sans-serif;
+        font-size: 14px;
+    }
+
+    &[data-type="callToAction"],
+    &[data-type="anchor"] {
+        inline-size: fit-content;
     }
 }
 
-.siteTeasers {
+.previewTag {
+    position: absolute;
+    z-index: 2;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    padding: 1px 6px;
+    border-end-end-radius: 4px;
+    background: var(--dextinity-color-accent);
+    color: var(--dextinity-color-accent-foreground);
+    font-family: system-ui, sans-serif;
+    font-size: 11px;
+    line-height: 1.5;
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+.previewHiddenBadge {
+    position: absolute;
+    z-index: 2;
+    inset-block-start: 4px;
+    inset-inline-end: 4px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--dextinity-color-warning-soft);
+    color: var(--dextinity-color-warning-text);
+    font-family: system-ui, sans-serif;
+    font-size: 11px;
+    line-height: 1.5;
+    pointer-events: none;
+}
+
+// The editor shows spaces, which are empty on the website, as hatched areas with their value
+.previewSpace {
+    position: relative;
+    block-size: var(--space);
+    background: repeating-linear-gradient(
+        -45deg,
+        color-mix(in srgb, var(--dextinity-color-accent) 12%, transparent) 0 4px,
+        color-mix(in srgb, var(--dextinity-color-accent) 4%, transparent) 4px 8px
+    );
+    box-shadow:
+        inset 0 1px 0 color-mix(in srgb, var(--dextinity-color-accent) 45%, transparent),
+        inset 0 -1px 0 color-mix(in srgb, var(--dextinity-color-accent) 45%, transparent);
+    transition: block-size var(--dextinity-motion-duration-short) var(--dextinity-motion-easing);
+
+    &[data-mode="fixed"] {
+        background: repeating-linear-gradient(-45deg, rgb(0 0 0 / 9%) 0 4px, rgb(0 0 0 / 3%) 4px 8px);
+        box-shadow: none;
+    }
+
+    &[data-dragging] {
+        transition: none;
+    }
+
+    // While its size changes, the space shows even without highlights
+    .previewPage:not([data-highlights]) &:not([data-dragging]) {
+        background: none;
+        box-shadow: none;
+    }
+}
+
+// The whole bottom edge changes the size. The value is its grip, at the end of the edge, because + for the next block sits in the middle.
+.previewSpaceHandle {
+    position: absolute;
+    z-index: 3;
+    inset-block-end: 0;
+    inset-inline: 0;
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    block-size: 12px;
+    padding-inline: 12px;
+    opacity: 0;
+    outline: none;
+    cursor: ns-resize;
+    transform: translateY(50%);
+    transition: opacity var(--dextinity-motion-duration-short) var(--dextinity-motion-easing);
+    touch-action: none;
+
+    .previewBlock[data-hovered] > .previewSpace &,
+    .previewBlock[data-selected] > .previewSpace &,
+    .previewSpace[data-dragging] &,
+    &:focus-visible {
+        opacity: 1;
+    }
+
+    .previewPage[data-live]:not([data-highlights]) & {
+        display: none;
+    }
+}
+
+.previewSpaceGrip {
+    display: flex;
+    flex: none;
+    gap: 4px;
+    align-items: center;
+    block-size: 24px;
+    padding-inline: 6px 10px;
+    border: 2px solid #fff;
+    border-radius: 999px;
+    background: var(--dextinity-color-accent);
+    color: var(--dextinity-color-accent-foreground);
+    font-family: var(--dextinity-font-family-mono);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    box-shadow: 0 1px 4px rgb(0 0 0 / 25%);
+    user-select: none;
+
+    .previewSpaceHandle:focus-visible > & {
+        box-shadow: var(--dextinity-focus-ring);
+        @include forced-colors.focus-ring;
+    }
+}
+
+.previewEyebrow {
+    margin: 0 0 6px;
+    font-family: system-ui, sans-serif;
+    font-size: 11px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+}
+
+.previewHeadline {
+    margin: 0 0 0.3em;
+    font-family: system-ui, sans-serif;
+    font-size: 26px;
+    font-weight: 700;
+    line-height: 1.15;
+}
+
+.previewParagraph {
+    margin: 0 0 0.8em;
+    white-space: pre-line;
+
+    // As high as its placeholder
+    &[data-starting] {
+        min-block-size: 3lh;
+    }
+}
+
+.previewColumns {
+    display: grid;
+    grid-template-columns: var(--columns);
+    gap: 28px;
+}
+
+.previewFigure {
+    position: relative;
+    margin: 0;
+
+    img {
+        display: block;
+        inline-size: 100%;
+        aspect-ratio: 16 / 7;
+        object-fit: cover;
+    }
+
+    figcaption {
+        margin-block-start: 6px;
+        font-size: 13px;
+    }
+}
+
+.previewImagePlaceholder {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 16 / 7;
+    background: color-mix(in srgb, currentcolor 10%, transparent);
+
+    --dextinity-icon-size: 40px;
+
+    @include forced-colors.edge($color: GrayText);
+
+    > * {
+        opacity: 0.35;
+    }
+}
+
+.previewFacts {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-    gap: 12px;
+    gap: 20px;
 }
 
-.siteTeaser {
-    padding: 18px 14px;
-    border: 1px solid #e6e2da;
-    border-radius: 6px;
-    background: #fff;
+.previewFactIcon {
+    color: #14b8b0;
+    font-size: 28px;
+    line-height: 1;
+}
+
+.previewFactLabel {
+    font-size: 16px;
+}
+
+.previewAnchor {
+    display: inline-block;
+
+    .previewPage:not([data-highlights]) & {
+        display: none;
+    }
+
+    padding: 0 4px;
+    border: 1px dashed #c9c3b8;
+    color: #8a8478;
     font-family: system-ui, sans-serif;
-    font-size: 14px;
+    font-size: 11px;
 }
 
 .siteButton {
@@ -358,6 +612,13 @@
     color: #fff;
     font-family: system-ui, sans-serif;
     font-size: 14px;
+
+    &[data-empty] {
+        background: color-mix(in srgb, currentcolor 14%, transparent);
+        color: inherit;
+
+        @include forced-colors.edge($color: GrayText);
+    }
 }
 
 .siteArticle {
@@ -408,6 +669,7 @@
     &:focus-visible {
         outline: none;
         box-shadow: var(--dextinity-focus-ring);
+        @include forced-colors.focus-ring;
     }
 }
 
@@ -543,4 +805,636 @@
 .mono {
     font-family: var(--dextinity-font-family-mono);
     font-size: var(--dextinity-typography-small-size);
+}
+
+.insertionHint {
+    margin: 0;
+    color: var(--dextinity-color-text-subtle);
+    font-size: var(--dextinity-typography-small-size);
+}
+
+.blockThumbnail {
+    inline-size: 100%;
+    block-size: 100%;
+    border-radius: inherit;
+    object-fit: cover;
+}
+
+.blockLevel {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dextinity-space-3);
+    padding-block-start: var(--dextinity-space-3);
+}
+
+.blockRow[data-hovered] {
+    border-radius: var(--dextinity-radius-item);
+    box-shadow: 0 0 0 1.5px var(--dextinity-color-accent);
+}
+
+.blockLevelContent {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dextinity-space-3);
+
+    @media (prefers-reduced-motion: no-preference) {
+        &[data-direction="forward"] {
+            animation: block-level-forward var(--dextinity-motion-duration-short) var(--dextinity-motion-easing);
+        }
+
+        &[data-direction="back"] {
+            animation: block-level-back var(--dextinity-motion-duration-short) var(--dextinity-motion-easing);
+        }
+    }
+}
+
+@keyframes block-level-forward {
+    from {
+        opacity: 0;
+        transform: translateX(16px);
+    }
+}
+
+@keyframes block-level-back {
+    from {
+        opacity: 0;
+        transform: translateX(-16px);
+    }
+}
+
+.openBlockHead {
+    display: flex;
+    gap: var(--dextinity-space-2);
+    align-items: center;
+}
+
+.openBlockIcon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: 36px;
+    block-size: 36px;
+    overflow: hidden;
+    border-radius: var(--dextinity-radius-item);
+    background: var(--dextinity-color-accent-soft);
+    color: var(--dextinity-color-accent-text);
+}
+
+.openBlockName {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-inline-size: 0;
+}
+
+.openBlockActions {
+    display: flex;
+    flex: none;
+    gap: var(--dextinity-space-1);
+    align-items: center;
+}
+
+.openBlockState {
+    color: var(--dextinity-color-success-text);
+    font-size: var(--dextinity-typography-small-size);
+
+    &[data-hidden] {
+        color: var(--dextinity-color-warning-text);
+    }
+}
+
+.spaceHeight {
+    display: grid;
+    grid-template-columns: 1fr 112px;
+    gap: var(--dextinity-space-3);
+    align-items: end;
+}
+
+.spaceHeightSlider {
+    padding-block-end: var(--dextinity-space-2);
+}
+
+.spaceSizes {
+    inline-size: 100%;
+}
+
+.spaceSizeBar {
+    display: block;
+    align-self: end;
+    inline-size: 10px;
+    block-size: calc(3px + var(--bar) * 13px);
+    margin-block-end: 2px;
+    border-radius: 2px;
+    background: currentcolor;
+    opacity: 0.55;
+}
+
+.spaceDevices {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--dextinity-space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.spaceDevice {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    align-items: center;
+    padding: var(--dextinity-space-2);
+    border: 1px solid var(--dextinity-color-line);
+    border-radius: var(--dextinity-radius-item);
+    color: var(--dextinity-color-text-subtle);
+    font-size: var(--dextinity-typography-small-size);
+
+    strong {
+        color: var(--dextinity-color-text);
+        font-family: var(--dextinity-font-family-mono);
+    }
+
+    &[aria-current] {
+        border-color: var(--dextinity-color-accent);
+        background: var(--dextinity-color-accent-soft);
+        color: var(--dextinity-color-accent-text);
+    }
+}
+
+.pasteOption {
+    display: flex;
+    gap: var(--dextinity-space-3);
+    align-items: center;
+    inline-size: 100%;
+    padding: var(--dextinity-space-2) var(--dextinity-space-3);
+    border: 1px dashed var(--dextinity-color-accent);
+    border-radius: var(--dextinity-radius-item);
+    background: var(--dextinity-color-accent-soft);
+    color: var(--dextinity-color-text);
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+
+    &:hover {
+        background: color-mix(in srgb, var(--dextinity-color-accent) 16%, transparent);
+    }
+
+    &:focus-visible {
+        outline: none;
+        box-shadow: var(--dextinity-focus-ring);
+        @include forced-colors.focus-ring;
+    }
+}
+
+.pasteOptionIcon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: 32px;
+    block-size: 32px;
+    border-radius: var(--dextinity-radius-item);
+    background: var(--dextinity-color-surface);
+    color: var(--dextinity-color-accent-text);
+}
+
+.pasteOptionText {
+    display: flex;
+    flex-direction: column;
+    min-inline-size: 0;
+
+    strong,
+    span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    span {
+        color: var(--dextinity-color-text-subtle);
+        font-size: var(--dextinity-typography-small-size);
+    }
+}
+
+.spaceHeightInput {
+    flex: none;
+    inline-size: 112px;
+}
+
+.siblingNavigation {
+    display: flex;
+    gap: var(--dextinity-space-0-5);
+    align-items: center;
+    block-size: 20px; // Shorter than the buttons, so the lines only separate the groups
+    padding-inline: var(--dextinity-space-1);
+    border-inline: 1px solid var(--dextinity-color-line);
+}
+
+.blockRow[data-changed] {
+    box-shadow: inset 3px 0 0 var(--dextinity-color-accent-secondary);
+}
+
+.blockRow[data-changed][data-hovered] {
+    box-shadow:
+        inset 3px 0 0 var(--dextinity-color-accent-secondary),
+        0 0 0 1.5px var(--dextinity-color-accent);
+}
+
+.changedDot {
+    flex: none;
+    inline-size: 8px;
+    block-size: 8px;
+    border-radius: 50%;
+    background: var(--dextinity-color-accent-secondary);
+}
+
+// Preview: insert points, focus mode and editing text in place
+.previewInsert {
+    position: absolute;
+    z-index: 3;
+    inset-block-end: 0;
+    inset-inline-start: 50%;
+    display: grid;
+    place-items: center;
+    inline-size: 24px;
+    block-size: 24px;
+    padding: 0;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    background: var(--dextinity-color-accent);
+    color: var(--dextinity-color-accent-foreground);
+    font:
+        600 16px/1 system-ui,
+        sans-serif;
+    cursor: pointer;
+    transform: translate(-50%, 50%);
+    box-shadow: 0 1px 4px rgb(0 0 0 / 25%);
+
+    .previewSpace[data-dragging] + & {
+        display: none;
+    }
+
+    &:focus-visible {
+        outline: none;
+        box-shadow: var(--dextinity-focus-ring);
+        @include forced-colors.focus-ring;
+    }
+}
+
+// Placeholders keep the room of content that is still missing
+.textPlaceholder {
+    display: block;
+
+    .previewAnchor & {
+        display: inline-block;
+        vertical-align: bottom;
+    }
+}
+
+.textPlaceholderLine {
+    display: flex;
+    align-items: center;
+    block-size: 1lh;
+
+    > span {
+        max-inline-size: 100%;
+        block-size: 0.7em;
+        border-radius: 0.2em;
+        background: color-mix(in srgb, currentcolor 14%, transparent);
+
+        @include forced-colors.fill(GrayText);
+    }
+}
+
+// Its colors come from the previewed site, which stays light in a dark admin
+.emptyList {
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    min-block-size: 88px;
+    padding: 12px;
+    border: 1.5px dashed color-mix(in srgb, currentcolor 40%, transparent);
+    border-radius: 6px;
+    background: color-mix(in srgb, currentcolor 4%, transparent);
+
+    .previewBlock[data-type="contentGroup"] > & {
+        margin-block: 20px;
+    }
+
+    .previewPage > & {
+        margin: 22px 26px;
+    }
+}
+
+.emptyListButton {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    padding: 6px 12px 6px 8px;
+    border: 0;
+    border-radius: 999px;
+    background: none;
+    color: inherit;
+    font:
+        500 13px/1.4 system-ui,
+        sans-serif;
+    cursor: pointer;
+
+    --dextinity-icon-size: 16px;
+
+    &:hover {
+        background: color-mix(in srgb, currentcolor 10%, transparent);
+    }
+
+    &:focus-visible {
+        outline: none;
+        box-shadow: var(--dextinity-focus-ring);
+        @include forced-colors.focus-ring;
+    }
+}
+
+.previewBlock[data-dimmed] {
+    opacity: 0.3;
+    filter: grayscale(0.6);
+    transition:
+        opacity var(--dextinity-motion-duration-short) var(--dextinity-motion-easing),
+        filter var(--dextinity-motion-duration-short) var(--dextinity-motion-easing);
+
+    &:hover {
+        opacity: 0.7;
+    }
+}
+
+[data-editing] {
+    outline: 2px solid var(--dextinity-color-accent);
+    outline-offset: 2px;
+    cursor: text;
+
+    &:empty::before {
+        content: attr(data-placeholder);
+        opacity: 0.5;
+    }
+}
+
+// One bar above the blocks, with a finder that jumps to any block
+.navigator {
+    position: relative;
+    display: flex;
+    gap: var(--dextinity-space-1);
+    align-items: center;
+    min-block-size: 40px;
+    min-inline-size: 0;
+    padding-block-end: var(--dextinity-space-3);
+    border-block-end: 1px solid var(--dextinity-color-line);
+}
+
+.navigatorCrumbs {
+    flex: 1;
+    min-inline-size: 0;
+}
+
+.navigatorStatus {
+    display: flex;
+    gap: var(--dextinity-space-1);
+    align-items: center;
+    padding-block: var(--dextinity-space-0-5);
+    padding-inline: var(--dextinity-space-2);
+    border: 0;
+    border-radius: 999px;
+    background: var(--dextinity-color-fill-subtle);
+    color: var(--dextinity-color-text-subtle);
+    font: inherit;
+    font-size: var(--dextinity-typography-small-size);
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    transition: background var(--dextinity-motion-duration-short) var(--dextinity-motion-easing);
+
+    &:hover {
+        background: var(--dextinity-color-fill-hover);
+    }
+
+    &:focus-visible {
+        outline: none;
+        box-shadow: var(--dextinity-focus-ring);
+        @include forced-colors.focus-ring;
+    }
+}
+
+.navigatorErrorDot {
+    flex: none;
+    inline-size: 8px;
+    block-size: 8px;
+    border-radius: 50%;
+    background: var(--dextinity-color-danger);
+}
+
+.navigatorField {
+    display: flex;
+    flex: 1;
+    gap: var(--dextinity-space-2);
+    align-items: center;
+    min-inline-size: 0;
+    min-block-size: 32px;
+    padding-inline: var(--dextinity-space-2);
+    border-radius: var(--dextinity-radius-field);
+    background: var(--dextinity-color-surface);
+    box-shadow:
+        0 0 0 1px var(--dextinity-color-accent),
+        var(--dextinity-shadow-1);
+    color: var(--dextinity-color-text-subtle);
+
+    input {
+        flex: 1;
+        min-inline-size: 0;
+        padding: 0;
+        border: 0;
+        outline: none;
+        background: none;
+        color: var(--dextinity-color-text);
+        font: inherit;
+    }
+}
+
+.navigatorScope {
+    display: flex;
+    flex: none;
+    gap: var(--dextinity-space-0-5);
+    align-items: center;
+    padding-block: 2px;
+    padding-inline: var(--dextinity-space-2) var(--dextinity-space-1);
+    border: 0;
+    border-radius: 999px;
+    background: var(--dextinity-color-accent-soft);
+    color: var(--dextinity-color-accent-text);
+    font: inherit;
+    font-size: var(--dextinity-typography-small-size);
+    cursor: pointer;
+}
+
+.navigatorKey,
+.navigatorFooter kbd {
+    padding-inline: 5px;
+    border-radius: 4px;
+    background: var(--dextinity-color-fill-subtle);
+    color: var(--dextinity-color-text-subtle);
+    font-family: inherit;
+    font-size: 11px;
+    line-height: 18px;
+}
+
+.navigatorPopup {
+    position: absolute;
+    z-index: 3;
+    inset-block-start: calc(100% - var(--dextinity-space-2));
+    inset-inline: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: var(--dextinity-radius-field);
+    background: var(--dextinity-color-surface);
+    box-shadow:
+        0 0 0 1px var(--dextinity-color-line-strong),
+        var(--dextinity-shadow-3);
+    animation: navigator-popup var(--dextinity-motion-duration-short) var(--dextinity-motion-easing);
+}
+
+@keyframes navigator-popup {
+    from {
+        opacity: 0;
+        transform: translateY(-4px);
+    }
+}
+
+.navigatorList {
+    max-block-size: min(60vh, 480px);
+    overflow-y: auto;
+    margin: 0;
+    padding: var(--dextinity-space-1-5);
+    list-style: none;
+}
+
+.navigatorHeading {
+    padding-block: var(--dextinity-space-2) var(--dextinity-space-1);
+    padding-inline: var(--dextinity-space-2);
+    color: var(--dextinity-color-text-subtle);
+    font-size: var(--dextinity-typography-small-size);
+}
+
+.navigatorOption {
+    display: flex;
+    gap: var(--dextinity-space-2);
+    align-items: center;
+    padding-block: var(--dextinity-space-1);
+    padding-inline: calc(var(--dextinity-space-2) + var(--indent, 0) * 16px) var(--dextinity-space-2);
+    border-radius: var(--dextinity-radius-item);
+    color: var(--dextinity-color-text);
+    cursor: pointer;
+
+    &[aria-selected="true"] {
+        background: var(--dextinity-color-accent-soft);
+    }
+
+    &[data-hidden] .navigatorText {
+        opacity: 0.55;
+    }
+}
+
+.navigatorIcon {
+    display: flex;
+    flex: none;
+    justify-content: center;
+    align-items: center;
+    inline-size: 20px;
+    color: var(--dextinity-color-text-subtle);
+}
+
+.navigatorText {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-inline-size: 0;
+
+    strong,
+    span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    strong {
+        font-weight: 500;
+    }
+
+    span {
+        color: var(--dextinity-color-text-subtle);
+        font-size: var(--dextinity-typography-small-size);
+    }
+
+    span:empty {
+        display: none;
+    }
+
+    mark {
+        border-radius: 2px;
+        background: var(--dextinity-color-warning-soft);
+        color: inherit;
+    }
+}
+
+.navigatorCount {
+    color: var(--dextinity-color-text-subtle);
+    font-variant-numeric: tabular-nums;
+}
+
+.navigatorEmpty {
+    margin: 0;
+    padding: var(--dextinity-space-3);
+    color: var(--dextinity-color-text-subtle);
+    text-align: center;
+}
+
+.navigatorFooter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--dextinity-space-3);
+    margin: 0;
+    padding-block: var(--dextinity-space-2);
+    padding-inline: var(--dextinity-space-3);
+    border-block-start: 1px solid var(--dextinity-color-line);
+    color: var(--dextinity-color-text-subtle);
+    font-size: var(--dextinity-typography-small-size);
+
+    kbd + kbd {
+        margin-inline-start: 2px;
+    }
+
+    // A key combination is one key cap here
+    kbd:has(kbd) {
+        padding: 0;
+        border: 0;
+        background: none;
+        box-shadow: none;
+    }
+}
+
+// The header of the block list while blocks are checked; it stays in view, so the actions are in reach in a long list
+.selectionHeader {
+    position: sticky;
+    z-index: 2;
+    inset-block-start: calc(var(--dextinity-layout-sticky-offset) + var(--dextinity-layout-sticky-stack, 0px));
+    border-radius: var(--dextinity-radius-field);
+    background: var(--dextinity-color-surface);
+    box-shadow:
+        inset 0 0 0 var(--dextinity-line-width) var(--dextinity-color-line-strong),
+        var(--dextinity-shadow-2);
+
+    @include forced-colors.edge;
+
+    > div[data-selecting] {
+        color: var(--dextinity-color-text);
+    }
+}
+
+.selectionActions {
+    display: flex;
+    gap: var(--dextinity-space-0-5);
 }

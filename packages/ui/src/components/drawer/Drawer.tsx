@@ -43,7 +43,7 @@ export interface DrawerSlotProps {
 export interface DrawerProps extends Omit<HTMLAttributes<HTMLDivElement>, "className" | "children" | "title"> {
     /** Whether the drawer is open. */
     open: boolean;
-    /** Called when the close button or Escape requests to close the drawer; for a modal drawer, also a click on the backdrop. */
+    /** Called when the close button or Escape requests to close the drawer; for a modal drawer or with `closeOnOutsideClick`, also a click outside. */
     onOpenChange: (open: boolean) => void;
     /** What the drawer edits or shows, e.g. "Edit redirect". */
     title: string;
@@ -64,6 +64,13 @@ export interface DrawerProps extends Omit<HTMLAttributes<HTMLDivElement>, "class
      * @defaultValue `false`
      */
     modal?: boolean;
+    /**
+     * Closes a drawer that isn't modal with a click on the page next to it, which still does what was clicked. For a drawer to choose
+     * something in, e.g. a block to add; leave it off for a form, whose input would be lost.
+     *
+     * @defaultValue `false`
+     */
+    closeOnOutsideClick?: boolean;
     /** The element focused when the drawer opens. Without it, the first focusable element gets focus. */
     initialFocus?: RefObject<HTMLElement | null>;
     /** Built-in texts, e.g. the close button's accessible name. */
@@ -89,6 +96,7 @@ export const Drawer = forwardRef<HTMLDivElement, DrawerProps>(function Drawer(
         footer,
         width = "default",
         modal = false,
+        closeOnOutsideClick = false,
         initialFocus,
         labels: labelsProp,
         className,
@@ -139,7 +147,7 @@ export const Drawer = forwardRef<HTMLDivElement, DrawerProps>(function Drawer(
                 open={open}
                 onOpenChange={(nextOpen) => onOpenChange(nextOpen)}
                 modal={ownerState.modal}
-                disablePointerDismissal={!ownerState.modal}
+                disablePointerDismissal={!ownerState.modal && !closeOnOutsideClick}
             >
                 <BaseDialog.Portal container={container}>
                     <FieldContextReset>

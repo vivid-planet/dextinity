@@ -286,6 +286,12 @@
     &[data-ending-style] {
         transform: translateX(-102%);
     }
+
+    // The drawer stays mounted to keep the navigation's state; once closed, Base UI hides it with `hidden`, which `display` above
+    // would override
+    &[hidden] {
+        display: none;
+    }
 }
 
 .navDrawerClose {

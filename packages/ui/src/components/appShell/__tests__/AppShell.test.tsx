@@ -145,6 +145,30 @@ describe("AppShell", () => {
         await waitFor(() => expect(screen.queryByRole("dialog", { name: "Navigation" })).toBeNull());
     });
 
+    it("keeps the navigation's state while the drawer is closed", async () => {
+        windowWidth = 1000;
+        function StatefulNav() {
+            const [expanded, setExpanded] = useState(false);
+            return (
+                <button type="button" aria-expanded={expanded} onClick={() => setExpanded(true)}>
+                    Structured data
+                </button>
+            );
+        }
+        render(
+            <AppShell nav={<StatefulNav />} topBar={<TopBar />}>
+                Content
+            </AppShell>,
+        );
+        act(() => screen.getByRole("button", { name: "Open navigation" }).click());
+        act(() => screen.getByRole("button", { name: "Structured data" }).click());
+        act(() => screen.getByRole("button", { name: "Close navigation" }).click());
+        await waitFor(() => expect(screen.queryByRole("dialog", { name: "Navigation" })).toBeNull());
+
+        act(() => screen.getByRole("button", { name: "Open navigation" }).click());
+        expect(screen.getByRole("button", { name: "Structured data" }).getAttribute("aria-expanded")).toBe("true");
+    });
+
     it("leaves out the top bar's menu button on narrow windows when there is no navigation to open", () => {
         windowWidth = 600;
         render(<AppShell topBar={<TopBar />}>Content</AppShell>);

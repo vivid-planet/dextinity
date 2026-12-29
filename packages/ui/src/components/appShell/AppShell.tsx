@@ -85,7 +85,8 @@ export interface AppShellSlotProps {
 export interface AppShellProps extends Omit<HTMLAttributes<HTMLDivElement>, "className" | "children"> {
     /**
      * The navigation, usually a `SideNav` without `collapsed` and `onCollapsedChange`, which then follows the shell. On tablets and
-     * phones, it opens from the `topBar`'s menu button, so it needs a `topBar`.
+     * phones, it opens from the `topBar`'s menu button, so it needs a `topBar`. It stays mounted while the drawer is closed, so its
+     * state, e.g. the expanded groups, is kept.
      */
     nav?: ReactNode;
     /**
@@ -289,7 +290,7 @@ export const AppShell = forwardRef<HTMLDivElement, AppShellProps>(function AppSh
             {!hasNav ? null : layout !== "wide" ? (
                 <AppShellContext.Provider value={drawerContext}>
                     <BaseDialog.Root open={navDrawerOpen} onOpenChange={setNavDrawerOpen}>
-                        <BaseDialog.Portal container={container}>
+                        <BaseDialog.Portal container={container} keepMounted>
                             <BaseDialog.Backdrop className={styles.backdrop} />
                             <BaseDialog.Popup
                                 aria-label={labels.navigation}

@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -222,5 +222,17 @@ describe("RichTextEditor", () => {
 
     it("renders on the server", () => {
         expect(renderToString(<RichTextEditor name="text" aria-label="Text" value="<p>Hi</p>" onChange={vi.fn()} />)).toContain('role="toolbar"');
+    });
+});
+
+describe("RichTextEditor links", () => {
+    it.each([
+        ["/contact", '<p><a href="/contact">/contact</a></p>'],
+        [{ href: "/contact", text: "Contact" }, '<p><a href="/contact">Contact</a></p>'],
+    ])("inserts the requested link %o without selected text", async (link, html) => {
+        const onChange = vi.fn();
+        render(<RichTextEditor name="text" aria-label="Text" value="" onChange={onChange} onRequestLink={() => link} />);
+        fireEvent.click(screen.getByRole("button", { name: "Link" }));
+        await waitFor(() => expect(onChange).toHaveBeenLastCalledWith(html));
     });
 });

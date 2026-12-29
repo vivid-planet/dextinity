@@ -206,6 +206,14 @@ const scriptIcons: Record<ScriptFormat, IconName> = { subscript: "subscript", su
 
 const scriptShortcuts: Record<ScriptFormat, string> = { subscript: "mod+,", superscript: "mod+." };
 
+/** A link target with the text to insert when no text is selected. */
+export interface RichTextEditorLink {
+    href: string;
+    text: string;
+}
+
+type RichTextEditorLinkResult = string | RichTextEditorLink | null;
+
 export interface RichTextEditorProps extends PureControlProps {
     /** Field name. Describes the data, not the UI. */
     name: string;
@@ -251,9 +259,10 @@ export interface RichTextEditorProps extends PureControlProps {
     placeholder?: string;
     /**
      * Asks for a link target, e.g. in a dialog with a page picker. Receives the current target when the cursor is on a link. Return
-     * `null` to cancel. Without it, the browser's prompt asks.
+     * `null` to cancel. A link added without selected text shows its target; return a `RichTextEditorLink` to give it another text.
+     * Without it, the browser's prompt asks.
      */
-    onRequestLink?: (currentHref: string | null) => string | null | Promise<string | null>;
+    onRequestLink?: (currentHref: string | null) => RichTextEditorLinkResult | Promise<RichTextEditorLinkResult>;
     /** Texts of the toolbar, for translation. */
     labels?: Partial<RichTextEditorLabels>;
 }
@@ -849,7 +858,8 @@ function RichTextEditorBody({
             return;
         }
         const currentHref = editor.isActive("link") ? ((editor.getAttributes("link").href as string | undefined) ?? null) : null;
-        const href = onRequestLink != null ? await onRequestLink(currentHref) : window.prompt(labels.linkUrl, currentHref ?? "https://");
+        const link = onRequestLink != null ? await onRequestLink(currentHref) : window.prompt(labels.linkUrl, currentHref ?? "https://");
+        const { href, text } = typeof link === "string" ? { href: link, text: link } : (link ?? { href: null, text: "" });
         if (href == null || !isSafeHref(href)) {
             editor.commands.focus();
             return;
@@ -858,7 +868,7 @@ function RichTextEditorBody({
             editor
                 .chain()
                 .focus()
-                .insertContent({ type: "text", text: href, marks: [{ type: "link", attrs: { href } }] })
+                .insertContent({ type: "text", text, marks: [{ type: "link", attrs: { href } }] })
                 .run();
         } else {
             editor.chain().focus().extendMarkRange("link").setLink({ href }).run();

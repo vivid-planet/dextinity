@@ -207,6 +207,8 @@ export interface Asset {
     dimensions?: string;
     uploaded: string;
     alt?: string;
+    /** The languages of the captions, for a video. */
+    captions?: string[];
     usedOn: { label: string; href: string }[];
 }
 
@@ -268,6 +270,7 @@ export const assets: Asset[] = [
         type: "video",
         src: landscapeImage,
         duration: "1:24",
+        captions: ["English", "German"],
         size: "38 MB",
         dimensions: "1920 × 1080",
         uploaded: "20.08.2026 by Max Mustermann",

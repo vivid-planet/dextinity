@@ -9,6 +9,7 @@ import { useAssetLibrary } from "./assetLibrary/AssetLibraryContext";
 import { getDescendantFolderIds, getFolder, type LibraryAsset, type LibraryFolder } from "./assetLibrary/assetLibraryData";
 import { AssetPreview } from "./assetLibrary/LibraryItems";
 import { getRelativePath } from "./assetLibrary/libraryView";
+import { isMediaAsset } from "./blockAssets";
 import { blockTypeDragFormat } from "./BlockGallery";
 import styles from "./cmsPrototype.module.scss";
 import { findNeighbor } from "./findNeighbor";
@@ -18,38 +19,38 @@ function byName(first: { name: string }, second: { name: string }) {
 }
 
 interface AssetBrowserProps {
-    /** What a click on an image does, e.g. "Add an image block after “Heading”". */
+    /** What a click on a file does, e.g. "Add as a media block after “Heading”". */
     actionHint: string;
     onSelect: (asset: LibraryAsset) => void;
-    /** Called while an image is dragged, to show where it can be dropped. */
+    /** Called while a file is dragged, to show where it can be dropped. */
     onDragAssetChange: (asset: LibraryAsset | null) => void;
 }
 
 /**
- * The images of the asset library for the page editor: by folder or, with a search, from all folders. An image is added with a click or
- * dragged to its place; everything else is done in the library itself.
+ * The images and videos of the asset library for the page editor: by folder or, with a search, from all folders. A file is added with a
+ * click or dragged to its place; everything else is done in the library itself.
  */
 export function AssetBrowser({ actionHint, onSelect, onDragAssetChange }: AssetBrowserProps) {
     const { assets, folders } = useAssetLibrary();
     const [query, setQuery] = useState("");
     const [folderId, setFolderId] = useState<string | null>(null);
     const rootRef = useRef<HTMLDivElement>(null);
-    const images = assets.filter((asset) => asset.kind === "image" && !asset.archived);
+    const files = assets.filter(isMediaAsset);
     const term = query.trim().toLowerCase();
     const isSearching = term !== "";
     const folder = getFolder(folders, folderId);
 
-    const countImages = ({ id }: LibraryFolder) => {
+    const countFiles = ({ id }: LibraryFolder) => {
         const ids = [id, ...getDescendantFolderIds(folders, id)];
-        return images.filter((asset) => ids.includes(asset.folderId)).length;
+        return files.filter((asset) => ids.includes(asset.folderId)).length;
     };
-    // A folder without images would be a dead end
+    // A folder without images and videos would be a dead end
     const shownFolders = folders
         .filter((candidate) => (isSearching ? candidate.name.toLowerCase().includes(term) : candidate.parentId === (folder?.id ?? null)))
-        .map((candidate) => ({ folder: candidate, count: countImages(candidate) }))
+        .map((candidate) => ({ folder: candidate, count: countFiles(candidate) }))
         .filter(({ count }) => count > 0)
         .sort((first, second) => byName(first.folder, second.folder));
-    const shownImages = images
+    const shownFiles = files
         .filter((asset) => (isSearching ? `${asset.name} ${asset.alt}`.toLowerCase().includes(term) : asset.folderId === folder?.id))
         .sort(byName);
 
@@ -88,8 +89,8 @@ export function AssetBrowser({ actionHint, onSelect, onDragAssetChange }: AssetB
         <div ref={rootRef} className={styles.assetBrowser} onKeyDown={onKeyDown}>
             <Input
                 type="search"
-                aria-label="Search images"
-                placeholder="Search all images"
+                aria-label="Search images and videos"
+                placeholder="Search images and videos"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 startAdornment={<Icon name="search" />}
@@ -110,16 +111,16 @@ export function AssetBrowser({ actionHint, onSelect, onDragAssetChange }: AssetB
                             <FolderTile
                                 {...itemProps}
                                 title={shownFolder.name}
-                                meta={count === 1 ? "1 image" : `${count} images`}
+                                meta={count === 1 ? "1 file" : `${count} files`}
                                 onClick={() => openFolder(shownFolder.id)}
                             />
                         </li>
                     ))}
                 </ul>
             )}
-            {shownImages.length > 0 && (
-                <ul className={styles.assetImages} aria-label="Images">
-                    {shownImages.map((asset) => (
+            {shownFiles.length > 0 && (
+                <ul className={styles.assetImages} aria-label="Images and videos">
+                    {shownFiles.map((asset) => (
                         <li key={asset.id}>
                             <AssetPreview
                                 {...itemProps}
@@ -129,7 +130,7 @@ export function AssetBrowser({ actionHint, onSelect, onDragAssetChange }: AssetB
                                 meta={isSearching ? getRelativePath(folders, asset.folderId, null) : undefined}
                                 draggable
                                 onDragStart={(event: DragEvent) => {
-                                    event.dataTransfer.setData(blockTypeDragFormat, "image");
+                                    event.dataTransfer.setData(blockTypeDragFormat, "media");
                                     event.dataTransfer.effectAllowed = "copy";
                                     onDragAssetChange(asset);
                                 }}
@@ -141,10 +142,10 @@ export function AssetBrowser({ actionHint, onSelect, onDragAssetChange }: AssetB
                     ))}
                 </ul>
             )}
-            {shownFolders.length === 0 && shownImages.length === 0 && (
+            {shownFolders.length === 0 && shownFiles.length === 0 && (
                 <EmptyState
                     icon={<Icon name={isSearching ? "search" : "image"} />}
-                    title={isSearching ? `No image matches “${query.trim()}”` : "No images here"}
+                    title={isSearching ? `No image or video matches “${query.trim()}”` : "No images or videos here"}
                     description={isSearching ? "Searches the names and alt texts in all folders." : undefined}
                 />
             )}

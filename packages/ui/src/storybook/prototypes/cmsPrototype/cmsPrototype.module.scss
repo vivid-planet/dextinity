@@ -435,6 +435,13 @@
         }
     }
 
+    // Unfinished blocks may have nothing to show, but stay visible and clickable here; the website leaves them out
+    &[data-incomplete] {
+        min-block-size: 32px;
+        outline: 1px dashed var(--dextinity-color-warning);
+        outline-offset: -1px;
+    }
+
     &[data-type="contentGroup"] {
         padding-inline: 26px;
         background-color: #fff;
@@ -446,6 +453,12 @@
 
     &[data-background="Background 3"] {
         background-color: #eaf1fb;
+    }
+
+    // Dark, so everything inside is shown inverted
+    &[data-background="Background 4"] {
+        background-color: #16181d;
+        color: #fff;
     }
 
     &[data-type="keyFact"] {
@@ -485,12 +498,18 @@
     inset-inline-end: 4px;
     padding: 1px 6px;
     border-radius: 999px;
-    background: var(--dextinity-color-warning-soft);
+    background: linear-gradient(var(--dextinity-color-warning-soft) 0 0), #fff;
     color: var(--dextinity-color-warning-text);
     font-family: system-ui, sans-serif;
     font-size: 11px;
     line-height: 1.5;
+    white-space: nowrap;
     pointer-events: none;
+
+    // Beside a button, which is too small for it
+    .previewBlock[data-type="callToAction"] > & {
+        inset-inline: calc(100% + 8px) auto;
+    }
 }
 
 // The editor shows spaces, which are empty on the website, as hatched areas with their value
@@ -607,26 +626,89 @@
     gap: 28px;
 }
 
-.previewFigure {
-    position: relative;
-    margin: 0;
+.previewMedia {
+    aspect-ratio: var(--ratio);
 
     img {
         display: block;
         inline-size: 100%;
-        aspect-ratio: 16 / 7;
+        block-size: 100%;
         object-fit: cover;
-    }
-
-    figcaption {
-        margin-block-start: 6px;
-        font-size: 13px;
     }
 }
 
-.previewImagePlaceholder {
-    aspect-ratio: 16 / 7;
+.previewMediaPlaceholder {
+    block-size: 100%;
     background: repeating-linear-gradient(45deg, #eceae4 0 10px, #f5f3ee 10px 20px);
+
+    .previewBlock[data-background="Background 4"] & {
+        background: repeating-linear-gradient(45deg, #2c3038 0 10px, #353a44 10px 20px);
+    }
+}
+
+.previewVideo {
+    position: relative;
+    overflow: hidden;
+    block-size: 100%;
+    background: #101216;
+    color: #fff;
+    font:
+        12px/1.4 system-ui,
+        sans-serif;
+
+    svg {
+        inline-size: 16px;
+        block-size: 16px;
+    }
+}
+
+.previewVideoTitle {
+    position: absolute;
+    // Below the tag with the block's name
+    inset-block-start: 28px;
+    inset-inline: 14px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.previewVideoPlay {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    inline-size: 52px;
+    block-size: 52px;
+    margin: auto;
+    border-radius: 50%;
+    background: rgb(0 0 0 / 65%);
+
+    svg {
+        inline-size: 24px;
+        block-size: 24px;
+    }
+}
+
+.previewVideoControls {
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline: 0;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    padding: 18px 12px 10px;
+    background: linear-gradient(transparent, rgb(0 0 0 / 75%));
+
+    > * {
+        flex: none;
+    }
+}
+
+.previewVideoTimeline {
+    flex: 1;
+    block-size: 3px;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 45%);
 }
 
 .previewFacts {
@@ -667,6 +749,11 @@
     color: #fff;
     font-family: system-ui, sans-serif;
     font-size: 14px;
+
+    .previewBlock[data-background="Background 4"] & {
+        background: #fff;
+        color: #16181d;
+    }
 }
 
 .siteArticle {
@@ -848,6 +935,10 @@
     flex: none;
     gap: var(--dextinity-space-1);
     align-items: center;
+}
+
+.missingContent {
+    color: var(--dextinity-color-warning-text);
 }
 
 .openBlockState {
@@ -1229,8 +1320,16 @@
 }
 
 .sketchImage {
+    display: grid;
+    place-items: center;
     block-size: 100%;
     background: linear-gradient(135deg, var(--dextinity-color-accent-soft), var(--dextinity-color-fill-strong));
+
+    svg {
+        inline-size: 18px;
+        block-size: 18px;
+        color: var(--dextinity-color-accent);
+    }
 }
 
 .sketchFact {
@@ -1918,7 +2017,7 @@
     font-size: var(--dextinity-typography-small-size);
 }
 
-.imageField[data-drop] {
+.assetDropArea[data-drop] {
     border-radius: var(--dextinity-radius-field);
     outline: 1.5px dashed var(--dextinity-color-accent);
     outline-offset: 2px;
@@ -1926,6 +2025,69 @@
     &[data-drop="over"] {
         outline-style: solid;
         background: var(--dextinity-color-accent-soft);
+    }
+}
+
+// All four types in one row, also in the narrow editor
+.mediaTypes {
+    inline-size: 100%;
+}
+
+.mediaTypeOptions {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    inline-size: 100%;
+}
+
+.mediaTypeOption {
+    flex-direction: column;
+    gap: 2px;
+    justify-content: center;
+    block-size: auto;
+    padding: var(--dextinity-space-2) var(--dextinity-space-1);
+}
+
+.embeddedVideo {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dextinity-space-2);
+    align-items: flex-start;
+
+    > :first-child {
+        inline-size: 100%;
+    }
+}
+
+.videoOptions {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dextinity-space-3);
+
+    > strong {
+        font-weight: 500;
+    }
+}
+
+.videoOptionReason {
+    color: var(--dextinity-color-accent-text);
+}
+
+.ratioIcon {
+    display: grid;
+    place-items: center;
+    inline-size: 20px;
+    block-size: 20px;
+
+    > span {
+        aspect-ratio: var(--ratio);
+        inline-size: 100%;
+        border: 1.5px solid currentcolor;
+        border-radius: 2px;
+
+        &[data-orientation="Portrait"] {
+            inline-size: auto;
+            block-size: 100%;
+        }
     }
 }
 

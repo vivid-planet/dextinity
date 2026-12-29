@@ -3,11 +3,10 @@ import type { ReactNode } from "react";
 import type { BlockPickerCategory } from "../../../components/blockPicker/BlockPicker";
 import { Icon } from "../../../components/icon/Icon";
 import type { IconName } from "../../../components/icon/iconRegistry";
-import { formatBytes, type LibraryAsset } from "./assetLibrary/assetLibraryData";
-import { type Asset, assets } from "./cmsData";
+import { createMediaFields, mediaSummary, mediaThumbnail, missingMedia, validateMedia } from "./mediaBlock";
 
 export type PageBlockType =
-    "contentGroup" | "space" | "heading" | "richText" | "columns" | "column" | "image" | "keyFacts" | "keyFact" | "callToAction" | "anchor";
+    "contentGroup" | "space" | "heading" | "richText" | "columns" | "column" | "media" | "keyFacts" | "keyFact" | "callToAction" | "anchor";
 
 /**
  * A block of the page. Its fields are plain strings, so the editor can render and validate them from the block type's definition;
@@ -25,13 +24,14 @@ interface FieldDefinitionBase {
     key: string;
     label: string;
     description?: string;
-    required?: boolean;
+    /** The website leaves the block out while this is empty. Nothing is required for saving. */
+    isNeeded?: boolean;
     /** Shows the field only while this returns `true`, e.g. the layout of two columns. */
     isShown?: (fields: Record<string, string>) => boolean;
 }
 
 export type BlockFieldDefinition = FieldDefinitionBase &
-    ({ kind: "text" | "textarea" | "image" } | { kind: "select" | "segmented"; options: { value: string; label: string; icon?: ReactNode }[] });
+    ({ kind: "text" | "textarea" } | { kind: "select" | "segmented"; options: { value: string; label: string; icon?: ReactNode }[] });
 
 export interface BlockListDefinition {
     key: string;
@@ -43,8 +43,8 @@ export interface BlockListDefinition {
     isFixed?: boolean;
     /** How many of the blocks are in use, e.g. one of two columns; the others keep their content but aren't shown. */
     shownCount?: (fields: Record<string, string>) => number;
-    /** Shown while the list has no visible block, once the user tried to save. */
-    requiredMessage?: string;
+    /** Says that the website leaves the block out while no block of the list is shown there. */
+    missingMessage?: string;
 }
 
 export interface BlockTypeDefinition {
@@ -58,7 +58,11 @@ export interface BlockTypeDefinition {
     create: () => Pick<PageBlock, "fields" | "lists">;
     /** The details below the title in the block list, e.g. the image's file name. */
     summary: (block: PageBlock) => string | undefined;
-    /** Checks that go beyond required fields, by field key. */
+    /** What a search finds the block by besides its title and summary, instead of all its fields. */
+    searchText?: (block: PageBlock) => string;
+    /** What is missing for the website, for blocks with their own fields. */
+    missing?: (fields: Record<string, string>) => string | undefined;
+    /** Finds wrong values, by field key. Empty fields aren't wrong. */
     validate?: (fields: Record<string, string>) => Record<string, string>;
 }
 
@@ -114,7 +118,13 @@ export function spaceSummary(fields: Record<string, string>) {
     return `Dynamic · ${label} · ${heights.mobile}–${heights.desktop} px`;
 }
 
-const backgrounds = ["Background 1", "Background 2", "Background 3"];
+// On the dark one, the website shows the blocks inside in their inverted variant; the blocks themselves have no setting for it
+const backgrounds = [
+    { value: "Background 1", label: "Background 1" },
+    { value: "Background 2", label: "Background 2" },
+    { value: "Background 3", label: "Background 3" },
+    { value: "Background 4", label: "Background 4 · Dark" },
+];
 const columnLayouts = [
     { value: "weightedLeft", label: "Weighted left · 2:1" },
     { value: "weightedRight", label: "Weighted right · 1:2" },
@@ -122,8 +132,8 @@ const columnLayouts = [
 ];
 const linkPattern = /^(\/|#|https?:\/\/)\S*$/;
 
-const contentTypes: PageBlockType[] = ["space", "heading", "richText", "columns", "image", "keyFacts", "callToAction", "anchor"];
-const columnContentTypes: PageBlockType[] = ["space", "heading", "richText", "image", "callToAction", "anchor"];
+const contentTypes: PageBlockType[] = ["space", "heading", "richText", "columns", "media", "keyFacts", "callToAction", "anchor"];
+const columnContentTypes: PageBlockType[] = ["space", "heading", "richText", "media", "callToAction", "anchor"];
 
 function newBlock(type: PageBlockType, fields: Record<string, string> = {}, lists: Record<string, PageBlock[]> = {}): PageBlock {
     const base = blockTypes[type].create();
@@ -141,7 +151,10 @@ export const blockCategories: BlockPickerCategory[] = [
     { value: "layout", label: "Layout" },
     { value: "text", label: "Text" },
     { value: "media", label: "Media" },
-    { value: "actions", label: "Actions" },
+    { value: "teaser", label: "Teaser" },
+    { value: "structuredContent", label: "Structured content" },
+    { value: "navigation", label: "Navigation" },
+    { value: "forms", label: "Forms" },
 ];
 
 /** The types that can be added on their own, i.e. not the parts of another block like a column. */
@@ -159,7 +172,7 @@ export const blockTypes: Record<PageBlockType, BlockTypeDefinition> = {
                 key: "background",
                 label: "Background color",
                 kind: "select",
-                options: backgrounds.map((value) => ({ value, label: value })),
+                options: backgrounds,
             },
         ],
         lists: [{ key: "content", label: "Content", itemNoun: "block", allowedTypes: contentTypes }],
@@ -185,7 +198,7 @@ export const blockTypes: Record<PageBlockType, BlockTypeDefinition> = {
         keywords: ["title", "headline"],
         fields: [
             { key: "eyebrow", label: "Eyebrow", kind: "text" },
-            { key: "headline", label: "Headline", kind: "textarea", required: true },
+            { key: "headline", label: "Headline", kind: "textarea", isNeeded: true },
         ],
         create: () => ({ fields: { eyebrow: "", headline: "" }, lists: {} }),
         summary: (block) => block.fields.eyebrow || undefined,
@@ -196,7 +209,7 @@ export const blockTypes: Record<PageBlockType, BlockTypeDefinition> = {
         icon: <Icon name="paragraph" />,
         category: "text",
         keywords: ["text", "paragraph"],
-        fields: [{ key: "text", label: "Text", kind: "textarea", required: true }],
+        fields: [{ key: "text", label: "Text", kind: "textarea", isNeeded: true }],
         create: () => ({ fields: { text: "" }, lists: {} }),
         summary: () => undefined,
     },
@@ -247,18 +260,20 @@ export const blockTypes: Record<PageBlockType, BlockTypeDefinition> = {
             return count === 1 ? "1 block" : `${count} blocks`;
         },
     },
-    image: {
-        label: "Image",
-        description: "One picture with an optional caption",
+    media: {
+        label: "Media",
+        description: "An image or a video, also from YouTube or Vimeo",
         icon: <Icon name="image" />,
         category: "media",
-        keywords: ["picture", "photo"],
-        fields: [
-            { key: "imageId", label: "Image", kind: "image", required: true },
-            { key: "caption", label: "Caption", kind: "text" },
-        ],
-        create: () => ({ fields: { imageId: "", caption: "" }, lists: {} }),
-        summary: (block) => findImage(block.fields.imageId)?.name,
+        keywords: ["picture", "photo", "film", "movie"],
+        // The type decides about the other fields, see MediaBlockFields
+        fields: [],
+        create: () => ({ fields: createMediaFields(), lists: {} }),
+        summary: (block) => mediaSummary(block.fields),
+        missing: missingMedia,
+        validate: validateMedia,
+        // The fields also keep what the types not shown had
+        searchText: (block) => mediaSummary(block.fields),
     },
     keyFacts: {
         label: "Key facts",
@@ -267,7 +282,7 @@ export const blockTypes: Record<PageBlockType, BlockTypeDefinition> = {
         category: "text",
         keywords: ["facts", "numbers", "features"],
         fields: [],
-        lists: [{ key: "facts", label: "Facts", itemNoun: "item", allowedTypes: ["keyFact"], requiredMessage: "Add at least one visible fact" }],
+        lists: [{ key: "facts", label: "Facts", itemNoun: "item", allowedTypes: ["keyFact"], missingMessage: "No finished fact" }],
         create: () => ({ fields: {}, lists: { facts: [newBlock("keyFact")] } }),
         summary: (block) => {
             const count = block.lists.facts.length;
@@ -279,7 +294,7 @@ export const blockTypes: Record<PageBlockType, BlockTypeDefinition> = {
         description: "A fact with an icon and a description",
         icon: <Icon name="badge" />,
         fields: [
-            { key: "label", label: "Label", kind: "text", required: true },
+            { key: "label", label: "Label", kind: "text", isNeeded: true },
             { key: "description", label: "Description", kind: "textarea" },
         ],
         create: () => ({ fields: { label: "", description: "" }, lists: {} }),
@@ -289,11 +304,11 @@ export const blockTypes: Record<PageBlockType, BlockTypeDefinition> = {
         label: "Call to action",
         description: "A button that leads to the next step",
         icon: <Icon name="arrow-right" />,
-        category: "actions",
+        category: "navigation",
         keywords: ["button", "link", "cta"],
         fields: [
-            { key: "label", label: "Button label", kind: "text", required: true },
-            { key: "link", label: "Link", kind: "text", required: true, description: "A path on this site, an anchor, or a URL" },
+            { key: "label", label: "Button label", kind: "text", isNeeded: true },
+            { key: "link", label: "Link", kind: "text", isNeeded: true, description: "A path on this site, an anchor, or a URL" },
         ],
         create: () => ({ fields: { label: "", link: "" }, lists: {} }),
         summary: (block) => block.fields.link || undefined,
@@ -306,9 +321,9 @@ export const blockTypes: Record<PageBlockType, BlockTypeDefinition> = {
         label: "Anchor",
         description: "A jump mark that links can point to",
         icon: <Icon name="link" />,
-        category: "actions",
+        category: "navigation",
         keywords: ["jump", "hash"],
-        fields: [{ key: "name", label: "Name", kind: "text", required: true, description: "Links point to it as #name" }],
+        fields: [{ key: "name", label: "Name", kind: "text", isNeeded: true, description: "Links point to it as #name" }],
         create: () => ({ fields: { name: "" }, lists: {} }),
         summary: (block) => (block.fields.name ? `#${block.fields.name}` : undefined),
         validate: (fields): Record<string, string> => (/\s/.test(fields.name.trim()) ? { name: "Use no spaces, e.g. open-source" } : {}),
@@ -345,30 +360,6 @@ export function countHidden(blocks: PageBlock[]) {
     return flattenBlocks(blocks).filter((block) => !block.visible).length;
 }
 
-// The images taken from the asset library, which may have been uploaded or duplicated while the prototype runs
-const libraryImages = new Map<string, Asset>();
-
-/** Makes an image of the asset library available to `findImage` and returns the ID to use in a block. */
-export function takeLibraryImage(asset: LibraryAsset) {
-    const id = `library:${asset.id}`;
-    libraryImages.set(id, {
-        id,
-        name: asset.name,
-        folderId: asset.folderId,
-        type: "image",
-        src: asset.src,
-        size: formatBytes(asset.bytes),
-        uploaded: `${asset.modified} by ${asset.uploadedBy}`,
-        alt: asset.alt,
-        usedOn: [],
-    });
-    return id;
-}
-
-export function findImage(imageId: string | undefined) {
-    return libraryImages.get(imageId ?? "") ?? assets.find((asset) => asset.id === imageId && asset.type === "image") ?? null;
-}
-
 export function blockLabel(block: PageBlock) {
     return block.type === "column" ? block.fields.name : blockTypes[block.type].label;
 }
@@ -397,10 +388,10 @@ export function blockSummary(block: PageBlock) {
     return [title === label ? undefined : label, details].filter((part) => part != null && part !== "").join(" · ") || undefined;
 }
 
-/** The image the block shows, for its thumbnail in the block list. */
+/** The image or video the block shows, for its thumbnail in the block list. */
 export function blockThumbnail(block: PageBlock): string | undefined {
-    if (block.type === "image") {
-        return findImage(block.fields.imageId)?.src;
+    if (block.type === "media") {
+        return mediaThumbnail(block.fields);
     }
     for (const child of Object.values(block.lists).flat()) {
         if (child.visible) {
@@ -620,43 +611,59 @@ export function restoreRemoved(blocks: PageBlock[], removed: RemovedBlock[]) {
     return removed.reduce((current, { address, index, block }) => insertIntoList(current, address, index, [block]), blocks);
 }
 
-export interface PageBlockErrors {
-    fields: Record<string, string>;
-    lists: Record<string, string>;
+/** The wrong values that keep the page from being saved, by field key. Empty fields are fine, see `missingContent`. */
+export function getOwnErrors(block: PageBlock): Record<string, string> {
+    return blockTypes[block.type].validate?.(block.fields) ?? {};
 }
 
-export function getOwnErrors(block: PageBlock): PageBlockErrors {
-    const definition = blockTypes[block.type];
-    const requiredErrors: Record<string, string> = {};
-    for (const field of definition.fields) {
-        const isShown = field.isShown?.(block.fields) ?? true;
-        if (isShown && field.required && (block.fields[field.key] ?? "").trim() === "") {
-            requiredErrors[field.key] = field.kind === "image" ? "Choose an image" : `Enter the ${field.label.toLowerCase()}`;
-        }
-    }
-    const fields = { ...definition.validate?.(block.fields), ...requiredErrors };
-    const lists: Record<string, string> = {};
-    for (const list of definition.lists ?? []) {
-        if (list.requiredMessage != null && !shownBlocks(block, list).some((child) => child.visible)) {
-            lists[list.key] = list.requiredMessage;
-        }
-    }
-    return { fields, lists };
+function firstOwnError(block: PageBlock) {
+    return Object.values(getOwnErrors(block)).at(0);
 }
 
-function firstOwnError({ fields, lists }: PageBlockErrors) {
-    return Object.values(fields)[0] ?? Object.values(lists)[0];
+/** What the website needs to show the block, e.g. "Link missing". Until then, the block can be saved but is left out on the website. */
+export function missingContent(block: PageBlock): string | undefined {
+    const { fields, lists = [], missing } = blockTypes[block.type];
+    const ownMissing = missing?.(block.fields);
+    if (ownMissing != null) {
+        return ownMissing;
+    }
+    const errors = getOwnErrors(block);
+    for (const { key, label, isNeeded, isShown } of fields) {
+        const isEmpty = (block.fields[key] ?? "").trim() === "";
+        if (isNeeded && isEmpty && (isShown?.(block.fields) ?? true)) {
+            return `${label} missing`;
+        }
+        if (errors[key] != null) {
+            return `${label} not valid`;
+        }
+    }
+    return lists.find((list) => list.missingMessage != null && !shownBlocks(block, list).some(isOnWebsite))?.missingMessage;
+}
+
+/** Whether the website shows the block, provided the blocks around it are shown. */
+export function isOnWebsite(block: PageBlock): boolean {
+    return block.visible && missingContent(block) == null;
+}
+
+/** The live blocks the website leaves out because something is missing. */
+export function countIncomplete(blocks: PageBlock[]): number {
+    return blocks
+        .filter((block) => block.visible)
+        .reduce((count, block) => {
+            const nested = (blockTypes[block.type].lists ?? []).reduce((sum, list) => sum + countIncomplete(shownBlocks(block, list)), 0);
+            return count + (missingContent(block) != null ? 1 : 0) + nested;
+        }, 0);
 }
 
 /**
- * Why the block can't be saved: its own first error, or that blocks inside it have errors. Hidden blocks are never live, so they may
- * stay incomplete.
+ * Why the block can't be saved: its own first error, or that blocks inside it have errors. Hidden blocks are never live, so they
+ * don't count.
  */
 export function blockError(block: PageBlock): string | undefined {
     if (!block.visible) {
         return undefined;
     }
-    const ownError = firstOwnError(getOwnErrors(block));
+    const ownError = firstOwnError(block);
     if (ownError != null) {
         return ownError;
     }
@@ -671,7 +678,7 @@ export function findFirstInvalid(blocks: PageBlock[]): PageBlock | undefined {
         if (!block.visible) {
             continue;
         }
-        if (firstOwnError(getOwnErrors(block)) != null) {
+        if (firstOwnError(block) != null) {
             return block;
         }
         for (const list of blockTypes[block.type].lists ?? []) {
@@ -689,7 +696,7 @@ export function countInvalid(blocks: PageBlock[]): number {
         if (!block.visible) {
             return count;
         }
-        const own = firstOwnError(getOwnErrors(block)) != null ? 1 : 0;
+        const own = firstOwnError(block) != null ? 1 : 0;
         const nested = (blockTypes[block.type].lists ?? []).reduce((sum, list) => sum + countInvalid(shownBlocks(block, list)), 0);
         return count + own + nested;
     }, 0);
@@ -740,7 +747,7 @@ export function initialPageBlocks(pageLabel: string): PageBlock[] {
                 ],
             ),
             hiddenSpace,
-            columns("weightedLeft", [newBlock("image", { imageId: "home-stage", caption: "" })]),
+            columns("weightedLeft", [newBlock("media", { "image.damFileId": "home-stage" })]),
             newBlock("anchor", { name: "facts" }),
         ]),
         contentGroup("Background 2", [
@@ -759,6 +766,12 @@ export function initialPageBlocks(pageLabel: string): PageBlock[] {
                 },
             ),
             space("xl"),
+        ]),
+        contentGroup("Background 4", [
+            space("l"),
+            newBlock("heading", { eyebrow: "Product tour", headline: "See it in action" }),
+            newBlock("media", { activeType: "damVideo", "damVideo.damFileId": "video" }),
+            space("l"),
         ]),
         contentGroup("Background 1", [
             space("l"),
@@ -785,7 +798,9 @@ export function outline(blocks: PageBlock[], ancestors: PageBlock[] = []): Outli
 
 /** The texts a search finds a block by: its type, title, and field values. */
 export function blockSearchText(block: PageBlock) {
-    return [blockLabel(block), blockTitle(block), blockSummary(block), ...Object.values(block.fields)].join(" ").toLowerCase();
+    const { searchText } = blockTypes[block.type];
+    const fieldTexts = searchText != null ? [searchText(block)] : Object.values(block.fields);
+    return [blockLabel(block), blockTitle(block), blockSummary(block), ...fieldTexts].join(" ").toLowerCase();
 }
 
 /** The blocks that are new or whose own fields or visibility differ from the saved page. */

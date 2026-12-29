@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import type { PageBlockType } from "./pageBlocks";
+import { blockTypes, type PageBlockType } from "./pageBlocks";
 
 /** The editor's personal settings, kept in the browser like a user's preferences. */
 export interface EditorPreferences {
@@ -37,7 +37,12 @@ const storageKey = "dextinity-cms-prototype-editor-preferences";
 function readPreferences(): EditorPreferences {
     try {
         const stored = localStorage.getItem(storageKey);
-        return stored != null ? { ...defaultPreferences, ...JSON.parse(stored) } : defaultPreferences;
+        if (stored == null) {
+            return defaultPreferences;
+        }
+        const preferences: EditorPreferences = { ...defaultPreferences, ...JSON.parse(stored) };
+        // Drops types that no longer exist
+        return { ...preferences, favoriteTypes: preferences.favoriteTypes.filter((type) => type in blockTypes) };
     } catch {
         return defaultPreferences;
     }

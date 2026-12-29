@@ -27,6 +27,8 @@ export interface LibraryAsset {
     height?: number;
     /** Seconds, for video and audio. */
     duration?: number;
+    /** The languages of a video's captions. */
+    captions?: string[];
     pages?: number;
     /** A document whose pages are landscape, e.g. a presentation. */
     landscape?: boolean;
@@ -184,7 +186,7 @@ function image(input: AssetInput & { width: number; height: number; variant?: nu
     };
 }
 
-function video(input: AssetInput & { duration: number; width?: number; height?: number }, index: number): LibraryAsset {
+function video(input: AssetInput & { duration: number; captions?: string[]; width?: number; height?: number }, index: number): LibraryAsset {
     nextHue = (nextHue + 47) % 360;
     const { width = 1920, height = 1080 } = input;
     return {
@@ -194,6 +196,7 @@ function video(input: AssetInput & { duration: number; width?: number; height?: 
         width,
         height,
         duration: input.duration,
+        captions: input.captions,
         bytes: input.duration * 1_450_000,
     };
 }
@@ -360,7 +363,16 @@ const inputs: ((index: number) => LibraryAsset)[] = [
     (index) => audio({ name: "jingle-short.wav", folderId: "podcast", duration: 34 }, index),
     (index) => audio({ name: "hold-music.mp3", folderId: "podcast", duration: 142, aiGenerated: true }, index),
     (index) =>
-        video({ name: "product-tour.mp4", folderId: "video", duration: 84, usages: uses(["products", "Stage"], ["cms", "Two columns"]) }, index),
+        video(
+            {
+                name: "product-tour.mp4",
+                folderId: "video",
+                duration: 84,
+                captions: ["English", "German"],
+                usages: uses(["products", "Stage"], ["cms", "Two columns"]),
+            },
+            index,
+        ),
     (index) => video({ name: "customer-story.mp4", folderId: "video", duration: 212 }, index),
     (index) => video({ name: "event-recap-2026.mp4", folderId: "video", duration: 96, modified: "2026-11-18" }, index),
     (index) => documentAsset({ name: "price-list-2026.pdf", folderId: "price-lists", pages: 4, usages: uses(["products", "Teaser"]) }, index),

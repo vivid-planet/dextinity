@@ -35,6 +35,7 @@ import type { SitePage } from "./cmsData";
 import styles from "./cmsPrototype.module.scss";
 import { useCmsSite } from "./CmsSiteContext";
 import { EditorSidebar, useSidebarRoom } from "./EditorSidebar";
+import { mediaFieldsFor, mediaSummary, missingMedia } from "./mediaBlock";
 import { BlockEditorContext, BlockListEditor, type PageBlockActions, PageBlockFields } from "./PageBlockFields";
 import { PageBlockPreview, type SpaceChangeSource } from "./PageBlockPreview";
 import {
@@ -43,12 +44,12 @@ import {
     changedBlockIds,
     copyBlocks,
     countHidden,
+    countIncomplete,
     countInvalid,
     createBlock,
     defaultInsertTarget,
     duplicateBlock,
     findFirstInvalid,
-    findImage,
     findLocation,
     findPath,
     flattenBlocks,
@@ -71,7 +72,6 @@ import {
     removeFromList,
     restoreRemoved,
     spaceSummary,
-    takeLibraryImage,
     takesNewBlock,
     updateBlock,
     updateList,
@@ -429,39 +429,42 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
     }
 
     function selectAsset(asset: LibraryAsset) {
-        if (openBlock?.type === "image" && pickerTarget == null) {
-            replaceImage(openBlock.id, asset);
+        if (openBlock?.type === "media" && pickerTarget == null) {
+            replaceMedia(openBlock.id, asset);
             return;
         }
-        const target = sidebarTarget("image");
+        const target = sidebarTarget("media");
         if (target != null) {
-            insertBlock("image", target, { imageId: takeLibraryImage(asset) });
+            insertBlock("media", target, mediaFieldsFor(asset));
         } else {
-            undoToast.block("An image doesn’t fit at the chosen place");
+            undoToast.block("A media block doesn’t fit at the chosen place");
         }
     }
 
-    function replaceImage(id: string, asset: LibraryAsset) {
-        const previousId = findPath(blocks, id)?.at(-1)?.fields.imageId ?? "";
-        const imageId = takeLibraryImage(asset);
-        const setImage = (nextId: string) =>
-            setBlocks((current) => updateBlock(current, id, (block) => ({ ...block, fields: { ...block.fields, imageId: nextId } })));
+    function replaceMedia(id: string, asset: LibraryAsset) {
+        const previousFields = findPath(blocks, id)?.at(-1)?.fields;
         endDrag();
-        if (imageId === previousId) {
+        if (previousFields == null) {
             return;
         }
+        const nextFields = { ...previousFields, ...mediaFieldsFor(asset) };
+        if (JSON.stringify(nextFields) === JSON.stringify(previousFields)) {
+            return;
+        }
+        const wasEmpty = missingMedia(previousFields) != null;
+        const kind = asset.kind === "video" ? "Video" : "Image";
         undoToast.perform({
-            run: () => setImage(imageId),
-            undo: () => setImage(previousId),
-            message: previousId === "" ? `“${asset.name}” chosen` : `Image replaced with “${asset.name}”`,
-            undoneMessage: previousId === "" ? "Image removed" : `“${findImage(previousId)?.name ?? "Image"}” restored`,
-            icon: <Icon name="image" />,
+            run: () => changeFields(id, nextFields),
+            undo: () => changeFields(id, previousFields),
+            message: wasEmpty ? `“${asset.name}” chosen` : `Replaced with “${asset.name}”`,
+            undoneMessage: wasEmpty ? `${kind} removed` : `“${mediaSummary(previousFields)}” restored`,
+            icon: <Icon name={asset.kind === "video" ? "video" : "image"} />,
         });
     }
 
     function insertDragged(address: ListAddress, index: number, list: BlockListDefinition) {
         if (dragType != null) {
-            insertBlock(dragType, { address, index, list }, dragAsset != null ? { imageId: takeLibraryImage(dragAsset) } : {});
+            insertBlock(dragType, { address, index, list }, dragAsset != null ? mediaFieldsFor(dragAsset) : {});
         }
         endDrag();
     }
@@ -512,7 +515,7 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
             }
         },
         insertDragged,
-        replaceImage,
+        replaceMedia,
         reorder: (address, fromIndex, toIndex) => {
             const moved = listBlocks(blocks, address)[fromIndex];
             undoToast.perform({
@@ -666,7 +669,15 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
         setSavedSeoForm(seoForm);
         setIsSaving(true);
         window.setTimeout(() => setIsSaving(false), 800);
-        addToast({ message: isPublished ? "Saved · the changes are live" : "Saved · the page stays unpublished", icon: <Icon name="check" /> });
+        const incompleteCount = countIncomplete(blocks);
+        const incompleteNote =
+            incompleteCount > 0
+                ? ` · ${incompleteCount} unfinished ${incompleteCount === 1 ? "block isn’t" : "blocks aren’t"} shown on the website`
+                : "";
+        addToast({
+            message: `${isPublished ? "Saved · the changes are live" : "Saved · the page stays unpublished"}${incompleteNote}`,
+            icon: <Icon name="check" />,
+        });
         return true;
     }
 
@@ -730,7 +741,7 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
         const target = sidebarTarget(type);
         return target != null ? insertionPlace(blocks, target, type) : undefined;
     };
-    const imagePlace = sidebarPlace("image");
+    const mediaPlace = sidebarPlace("media");
 
     const sidebar = isSidebarOpen && (
         <div ref={sidebarRef} className={styles.sidebarColumn}>
@@ -762,14 +773,14 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
                 assets={
                     <AssetBrowser
                         actionHint={
-                            openBlock?.type === "image" && !isSidebarTarget
-                                ? "Use in the open image block"
-                                : `Add as an image block${imagePlace != null ? ` · ${imagePlace}` : ""}`
+                            openBlock?.type === "media" && !isSidebarTarget
+                                ? "Show in the open media block"
+                                : `Add as a media block${mediaPlace != null ? ` · ${mediaPlace}` : ""}`
                         }
                         onSelect={selectAsset}
                         onDragAssetChange={(asset) => {
                             setDragAsset(asset);
-                            setDragType(asset != null ? "image" : null);
+                            setDragType(asset != null ? "media" : null);
                         }}
                     />
                 }
@@ -911,7 +922,7 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
                                 insertTarget={isGalleryOpen ? null : pickerTarget}
                                 showInsertMarker={isSidebarTarget}
                                 dragAsset={dragAsset}
-                                onReplaceImage={replaceImage}
+                                onReplaceMedia={replaceMedia}
                                 onDropType={insertDragged}
                                 onTextChange={changeText}
                             />

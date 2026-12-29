@@ -31,7 +31,7 @@ const navCollapseKeyboardShortcut = "mod+\\";
 type AppShellLayout = "wide" | "medium" | "narrow";
 
 export interface AppShellLabels {
-    /** Accessible name of the navigation drawer on narrow windows. */
+    /** Accessible name of the navigation drawer below 1280px. */
     navigation: string;
     /** Accessible name of the button that closes the navigation drawer. */
     closeNavigation: string;
@@ -84,8 +84,8 @@ export interface AppShellSlotProps {
 
 export interface AppShellProps extends Omit<HTMLAttributes<HTMLDivElement>, "className" | "children"> {
     /**
-     * The navigation, usually a `SideNav` without `collapsed` and `onCollapsedChange`, which then follows the shell. On small screens,
-     * it opens from the `topBar`'s menu button, so it needs a `topBar`.
+     * The navigation, usually a `SideNav` without `collapsed` and `onCollapsedChange`, which then follows the shell. On tablets and
+     * phones, it opens from the `topBar`'s menu button, so it needs a `topBar`.
      */
     nav?: ReactNode;
     /**
@@ -93,15 +93,14 @@ export interface AppShellProps extends Omit<HTMLAttributes<HTMLDivElement>, "cla
      */
     topBar?: ReactNode;
     /**
-     * Whether the navigation shows only icons. A user setting for wide windows; on medium windows the navigation starts collapsed,
-     * and expanding it lays it over the content until a page is picked.
+     * Whether the navigation shows only icons. A user setting for wide windows; in the drawer, the navigation is always expanded.
      *
      * @defaultValue `false`
      */
     navCollapsed?: boolean;
     /**
      * Called to collapse or expand the navigation, with its footer button or ⌘\ / Ctrl+\. Without it, the navigation can't be
-     * collapsed on wide windows.
+     * collapsed.
      */
     onNavCollapsedChange?: (collapsed: boolean) => void;
     /**
@@ -116,7 +115,7 @@ export interface AppShellProps extends Omit<HTMLAttributes<HTMLDivElement>, "cla
     onAssistantOpenChange?: (open: boolean) => void;
     /**
      * The instance the app runs on, e.g. Staging, so that nobody mistakes it for the live system. The shell draws a line in its color
-     * along the top edge, and the `SideNav` and, on narrow windows, the `TopBar` show its `EnvironmentLabel`. Leave it out on the live
+     * along the top edge, and the `SideNav` and, where the navigation is a drawer, the `TopBar` show its `EnvironmentLabel`. Leave it out on the live
      * system.
      */
     environment?: AppShellEnvironment;
@@ -134,8 +133,8 @@ export interface AppShellProps extends Omit<HTMLAttributes<HTMLDivElement>, "cla
 
 /**
  * The frame of every app: the content, optionally with a navigation and a top bar, as glass panels over the ambient light field. It
- * stays in place when the page changes and adapts to the window width: the navigation collapses to icons, then moves into a drawer.
- * On medium windows, the collapsed navigation can still be expanded; it then lies over the content instead of pushing it aside.
+ * stays in place when the page changes and adapts to the window width: below 1280px, so also on tablets, the navigation moves into a
+ * drawer behind the top bar's menu button. On phones the drawer fills the screen.
  */
 export const AppShell = forwardRef<HTMLDivElement, AppShellProps>(function AppShell(
     {
@@ -170,15 +169,10 @@ export const AppShell = forwardRef<HTMLDivElement, AppShellProps>(function AppSh
         hasEnvironment: environment != null,
     };
     const [navDrawerOpen, setNavDrawerOpen] = useState(false);
-    const [navOverlayOpen, setNavOverlayOpen] = useState(false);
-    const [overlayLayout, setOverlayLayout] = useState(layout);
-    // The navigation opened over the content on a medium window closes when the window leaves that size
-    if (overlayLayout !== layout) {
-        setOverlayLayout(layout);
-        setNavOverlayOpen(false);
+    // In a wide window the navigation has its place next to the page, so the drawer doesn't wait to reappear when the window shrinks
+    if (navDrawerOpen && layout === "wide") {
+        setNavDrawerOpen(false);
     }
-    const navRef = useRef<HTMLDivElement>(null);
-    const restoreNavFocusRef = useRef(false);
     const { anchor, anchorRef, container } = useThemePortalContainer<HTMLSpanElement>();
     const [bulkActionBarSlot, setBulkActionBarSlot] = useState<HTMLDivElement | null>(null);
     const assistantContentRef = useRef<HTMLDivElement>(null);
@@ -208,45 +202,10 @@ export const AppShell = forwardRef<HTMLDivElement, AppShellProps>(function AppSh
         }
     }, [assistantOpen]);
 
-    const isMedium = layout === "medium";
-    const columnNavCollapsed = isMedium ? !navOverlayOpen : navCollapsed;
-    const changeColumnNavCollapsed = isMedium ? (collapsed: boolean) => setNavOverlayOpen(!collapsed) : onNavCollapsedChange;
-    const navCollapseShortcutEnabled = !disableKeyboardShortcuts && layout !== "narrow" && changeColumnNavCollapsed != null && hasNav;
-    useKeyboardShortcut(navCollapseKeyboardShortcut, () => changeColumnNavCollapsed?.(!columnNavCollapsed), {
+    const navCollapseShortcutEnabled = !disableKeyboardShortcuts && layout === "wide" && onNavCollapsedChange != null && hasNav;
+    useKeyboardShortcut(navCollapseKeyboardShortcut, () => onNavCollapsedChange?.(!navCollapsed), {
         enabled: navCollapseShortcutEnabled,
     });
-
-    // Like a popup, the navigation over the content closes on Escape and on a press outside it
-    useEffect(() => {
-        if (!isMedium || !navOverlayOpen) {
-            return;
-        }
-        function handleKeyDown(event: KeyboardEvent) {
-            if (event.key === "Escape") {
-                // Collapsing replaces the entries, so the focus would fall back to the page if it was on one of them
-                restoreNavFocusRef.current = navRef.current?.contains(document.activeElement) ?? false;
-                setNavOverlayOpen(false);
-            }
-        }
-        function handlePointerDown(event: PointerEvent) {
-            if (event.target instanceof Node && !navRef.current?.contains(event.target)) {
-                setNavOverlayOpen(false);
-            }
-        }
-        document.addEventListener("keydown", handleKeyDown);
-        document.addEventListener("pointerdown", handlePointerDown);
-        return () => {
-            document.removeEventListener("keydown", handleKeyDown);
-            document.removeEventListener("pointerdown", handlePointerDown);
-        };
-    }, [isMedium, navOverlayOpen]);
-
-    useEffect(() => {
-        if (!navOverlayOpen && restoreNavFocusRef.current) {
-            restoreNavFocusRef.current = false;
-            navRef.current?.querySelector<HTMLElement>(".dextinitySideNav__collapseButton")?.focus();
-        }
-    }, [navOverlayOpen]);
 
     // The page keeps room at its end for the bulk action bar, and the toasts move above it, however many lines its actions take
     useEffect(() => {
@@ -285,16 +244,15 @@ export const AppShell = forwardRef<HTMLDivElement, AppShellProps>(function AppSh
     };
 
     const columnContext: AppShellContextValue = {
-        navCollapsed: columnNavCollapsed,
-        onNavCollapsedChange: layout === "narrow" ? undefined : changeColumnNavCollapsed,
-        onNavigate: isMedium ? () => setNavOverlayOpen(false) : undefined,
+        navCollapsed,
+        onNavCollapsedChange,
         navCollapseKeyboardShortcut: navCollapseShortcutEnabled ? navCollapseKeyboardShortcut : undefined,
         environment,
     };
     const drawerContext: AppShellContextValue = { navCollapsed: false, onNavigate: () => setNavDrawerOpen(false), environment };
     const mainContext: AppShellContextValue = {
-        navCollapsed: navCollapsed || isMedium,
-        onNavDrawerOpen: layout === "narrow" && hasNav ? () => setNavDrawerOpen(true) : undefined,
+        navCollapsed,
+        onNavDrawerOpen: layout !== "wide" && hasNav ? () => setNavDrawerOpen(true) : undefined,
         layout,
         assistantOpen: hasAssistant ? assistantOpen : undefined,
         onAssistantOpenChange: hasAssistant ? changeAssistantOpen : undefined,
@@ -304,7 +262,7 @@ export const AppShell = forwardRef<HTMLDivElement, AppShellProps>(function AppSh
         environment,
     };
 
-    const navColumn = !hasNav || layout === "narrow" ? undefined : isMedium || navCollapsed ? "collapsed" : "expanded";
+    const navColumn = !hasNav || layout !== "wide" ? undefined : navCollapsed ? "collapsed" : "expanded";
 
     const mainProps = resolveSlotProps<AppShellOwnerState, "main", "main">({
         ownProps: { className: styles.main },
@@ -318,7 +276,6 @@ export const AppShell = forwardRef<HTMLDivElement, AppShellProps>(function AppSh
             ref={ref}
             data-layout={ownerState.layout}
             data-navcollapsed={ownerState.navCollapsed ? "" : undefined}
-            data-navoverlay={isMedium && navOverlayOpen ? "" : undefined}
             data-assistantopen={ownerState.assistantOpen ? "" : undefined}
             data-hasenvironment={ownerState.hasEnvironment ? "" : undefined}
             data-hastopbar={hasTopBar ? "" : undefined}
@@ -329,12 +286,17 @@ export const AppShell = forwardRef<HTMLDivElement, AppShellProps>(function AppSh
             <div className={styles.lightField} aria-hidden>
                 <span />
             </div>
-            {!hasNav ? null : layout === "narrow" ? (
+            {!hasNav ? null : layout !== "wide" ? (
                 <AppShellContext.Provider value={drawerContext}>
                     <BaseDialog.Root open={navDrawerOpen} onOpenChange={setNavDrawerOpen}>
                         <BaseDialog.Portal container={container}>
                             <BaseDialog.Backdrop className={styles.backdrop} />
-                            <BaseDialog.Popup aria-label={labels.navigation} className={styles.navDrawer}>
+                            <BaseDialog.Popup
+                                aria-label={labels.navigation}
+                                data-layout={layout}
+                                data-hasenvironment={environment != null ? "" : undefined}
+                                className={styles.navDrawer}
+                            >
                                 {nav}
                                 <BaseDialog.Close
                                     render={
@@ -354,9 +316,7 @@ export const AppShell = forwardRef<HTMLDivElement, AppShellProps>(function AppSh
                 </AppShellContext.Provider>
             ) : (
                 <AppShellContext.Provider value={columnContext}>
-                    <div ref={navRef} className={styles.nav}>
-                        {nav}
-                    </div>
+                    <div className={styles.nav}>{nav}</div>
                 </AppShellContext.Provider>
             )}
             <AppShellContext.Provider value={mainContext}>

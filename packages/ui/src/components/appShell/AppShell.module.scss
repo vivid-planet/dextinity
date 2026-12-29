@@ -11,6 +11,10 @@
     color: var(--dextinity-color-text);
     font-family: var(--dextinity-font-family-text);
 
+    &[data-layout="medium"] {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
     &[data-layout="narrow"] {
         grid-template-columns: minmax(0, 1fr);
     }
@@ -137,21 +141,6 @@
     grid-column: 1;
     grid-row: 1;
     padding: var(--dextinity-app-shell-gap) 0 var(--dextinity-app-shell-gap) var(--dextinity-app-shell-gap);
-
-    // On medium windows, the column keeps the collapsed navigation's width, so the expanded navigation lies over the content
-    // instead of pushing it aside
-    .root[data-layout="medium"] & {
-        inline-size: calc(var(--dextinity-app-shell-gap) + var(--dextinity-side-nav-width-collapsed));
-
-        > * {
-            flex: none;
-            max-inline-size: none;
-        }
-    }
-
-    .root[data-navoverlay] & > * {
-        box-shadow: var(--dextinity-app-shell-overlay-shadow);
-    }
 }
 
 .main {
@@ -160,6 +149,11 @@
     grid-row: 1;
     min-inline-size: 0;
     padding: var(--dextinity-app-shell-content-padding);
+
+    .root[data-layout="medium"] & {
+        grid-column: 1;
+        padding: var(--dextinity-app-shell-content-padding-medium);
+    }
 
     .root[data-layout="narrow"] & {
         grid-column: 1;
@@ -249,34 +243,43 @@
 
 .navDrawer {
     position: fixed;
+    inset-block: 0;
+    inset-inline-start: 0;
     z-index: var(--dextinity-layer-drawer);
     display: flex;
     box-sizing: border-box;
-    outline: none;
-    transition: transform var(--dextinity-motion-duration-long) var(--dextinity-motion-easing);
-    inset-block: 0;
-    inset-inline-start: 0;
     inline-size: 100%;
-    padding: var(--dextinity-space-2);
-    padding-inline-end: var(--_padding-inline-end);
-    // Over the dimmed page, glass shows the page through and weakens the contrast of the entries
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+    outline: none;
+    background: var(--dextinity-color-surface);
+    transition: transform var(--dextinity-motion-duration-long) var(--dextinity-motion-easing);
+    // Docked to the window's edges, the navigation has no corners and no edge of its own
+    --dextinity-side-nav-radius: 0;
+    --dextinity-side-nav-shadow: none;
     --dextinity-side-nav-background: var(--dextinity-color-surface);
     --dextinity-side-nav-header-background: var(--dextinity-color-surface);
+    --dextinity-side-nav-item-height: var(--dextinity-app-shell-drawer-item-height);
     // Next to the close button, which would otherwise cover the label
     --dextinity-side-nav-environment-inset-inline-end: calc(
         var(--_close-inset-inline-end) - var(--dextinity-line-width) + var(--dextinity-icon-button-size) + var(--dextinity-space-2)
     );
-    --_padding-inline-end: var(--dextinity-space-2);
     --_close-inset-inline-end: var(--dextinity-space-3);
 
-    @media (width >= 480px) {
+    // The line of the instance stays visible above the drawer
+    &[data-hasenvironment] {
+        inset-block-start: var(--dextinity-app-shell-environment-edge-height);
+    }
+
+    &[data-layout="medium"] {
         inline-size: var(--dextinity-app-shell-drawer-width);
-        --_padding-inline-end: 0px;
+        padding-inline-end: 0;
+        box-shadow: var(--dextinity-app-shell-overlay-shadow);
+
+        @include forced-colors.edge;
     }
 
     > :not(.navDrawerClose) {
         inline-size: 100%;
-        box-shadow: var(--dextinity-app-shell-overlay-shadow);
     }
 
     &[data-starting-style],
@@ -287,13 +290,12 @@
 
 .navDrawerClose {
     position: absolute;
-    // Centered on the logo in the navigation's header
+    // Centered on the logo in the navigation's header. Without `transform`, which the button sets itself while it is pressed
     inset-block-start: calc(
-        var(--dextinity-space-2) + var(--dextinity-line-width) + var(--dextinity-side-nav-header-padding) +
-            var(--dextinity-side-nav-header-logo-height) / 2
+        env(safe-area-inset-top, 0px) + var(--dextinity-line-width) + var(--dextinity-side-nav-header-padding) +
+            (var(--dextinity-side-nav-header-logo-height) - var(--dextinity-icon-button-size)) / 2
     );
-    inset-inline-end: calc(var(--_padding-inline-end) + var(--_close-inset-inline-end));
-    transform: translateY(-50%);
+    inset-inline-end: calc(env(safe-area-inset-right, 0px) + var(--_close-inset-inline-end));
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -319,6 +321,10 @@
     inline-size: 0;
     overflow: hidden;
     transition: inline-size var(--dextinity-motion-duration-long) var(--dextinity-motion-easing);
+
+    .root[data-layout="medium"] & {
+        grid-column: 2;
+    }
 
     .root[data-assistantopen] & {
         inline-size: calc(var(--dextinity-app-shell-assistant-width) + var(--dextinity-app-shell-gap));

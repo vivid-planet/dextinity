@@ -48,7 +48,7 @@ export function ShellCommandPalette({
     disableGlobalKeyboardShortcut,
 }: ShellCommandPaletteProps) {
     const [query, setQuery] = useState("");
-    // Below this width, the AppShell shows the navigation as an overlay or a drawer and ignores `navCollapsed`
+    // Below this width, the AppShell shows the navigation as a drawer and ignores `navCollapsed`
     const navCollapsible = !useMediaQuery("(width < 1280px)");
     return (
         <CommandPalette

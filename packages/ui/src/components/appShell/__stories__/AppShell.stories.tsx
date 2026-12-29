@@ -173,8 +173,8 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /**
- * Navigation, top bar, and content. From 1280px the navigation is open or collapsed; from 768px it shows icons and expands over the
- * content; below, it is a drawer behind the menu button. ⌘\ collapses or expands the navigation, ⌘K opens the search.
+ * Navigation, top bar, and content. From 1280px the navigation is open or collapsed; below, so also on tablets, it is a drawer
+ * behind the menu button, which fills the screen on phones. ⌘\ collapses or expands the navigation, ⌘K opens the search.
  *
  * **Rules**
  *
@@ -196,6 +196,24 @@ export const NavCollapsed: Story = {
     args: {
         navCollapsed: true,
     },
+};
+
+/**
+ * Below 1280px, so on tablets and phones, the navigation opens from the top bar's menu button. On a tablet, it is a drawer at the
+ * window's edge.
+ */
+export const NavDrawer: Story = {
+    globals: { viewport: { value: "tablet" } },
+    play: async () => {
+        await userEvent.click(screen.getByRole("button", { name: "Open navigation" }));
+        await expect(await screen.findByRole("dialog", { name: "Navigation" })).toBeVisible();
+    },
+};
+
+/** On a phone, the drawer fills the screen. */
+export const NavDrawerFullscreen: Story = {
+    ...NavDrawer,
+    globals: { viewport: { value: "mobile2" } },
 };
 
 /**
@@ -289,8 +307,8 @@ export const EditingPage: Story = {
 
 /**
  * `environment` marks an instance other than the live system, e.g. Staging: a line in its color along the top edge, which is seen on
- * every page, and its label in the top right corner of the navigation. Collapsed, the label shows only its first letter; on narrow
- * windows, where the navigation is a drawer, the top bar shows it.
+ * every page, and its label in the top right corner of the navigation. Collapsed, the label shows only its first letter; below
+ * 1280px, where the navigation is a drawer, the top bar shows it.
  *
  * **Rules**
  *
@@ -300,6 +318,7 @@ export const EditingPage: Story = {
  * - Name the instance as the team calls it, short: "Dev", "Test", "Staging", "Pre-live", "QA".
  */
 export const WithEnvironment: Story = {
+    globals: { viewport: { value: "desktop" } },
     args: {
         environment: { label: "Staging", color: "warning" },
     },
@@ -309,6 +328,7 @@ export const WithEnvironment: Story = {
 };
 
 export const WithEnvironmentNavCollapsed: Story = {
+    globals: { viewport: { value: "desktop" } },
     args: {
         navCollapsed: true,
         environment: { label: "Pre-live", color: "error" },

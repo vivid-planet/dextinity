@@ -1,14 +1,31 @@
-import { type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode, useRef, useState } from "react";
+import {
+    type ClipboardEvent,
+    type CSSProperties,
+    type FocusEvent,
+    type FormEvent,
+    type KeyboardEvent,
+    type MouseEvent,
+    type PointerEvent,
+    type ReactNode,
+    useMemo,
+    useRef,
+    useState,
+} from "react";
 
 import { Icon } from "../../../components/icon/Icon";
 import type { LibraryAsset } from "./assetLibrary/assetLibraryData";
+import { findImage } from "./blockAssets";
+import { buttonIcons } from "./callToActionBlock";
 import styles from "./cmsPrototype.module.scss";
+import { columnTemplate } from "./columnsBlock";
+import { groupMedia, hasGroupMedia, isInverted } from "./contentGroupBlock";
 import { MediaBlockPreview } from "./MediaBlockPreview";
 import {
     blockLabel,
     type BlockListDefinition,
     blockTypes,
     fixedSpaceHeight,
+    headlineSizes,
     inlineTextFields,
     type InsertTarget,
     isOnWebsite,
@@ -28,13 +45,8 @@ import {
     spacingScale,
 } from "./pageBlocks";
 import { EmptyList, TextPlaceholder } from "./PreviewPlaceholders";
+import { cleanRichText, inlineContent, plainText } from "./richText";
 import { type PreviewDrop, usePreviewDrop } from "./usePreviewDrop";
-
-const columnTemplates: Record<string, string> = {
-    weightedLeft: "2fr 1fr",
-    weightedRight: "1fr 2fr",
-    sameWidth: "1fr 1fr",
-};
 
 /** How a change of a space came about: dragging confirms it with a toast, the arrow keys change it step by step without one. */
 export type SpaceChangeSource = "drag" | "keyboard";
@@ -64,13 +76,23 @@ interface PreviewProps {
     onDropType: (address: ListAddress, index: number, list: BlockListDefinition) => void;
     /** Describes a place for the dragged type, e.g. "After “Heading”". */
     getPlace: (target: InsertTarget, type: PageBlockType) => string;
-    onTextChange: (id: string, fieldKey: string, text: string) => void;
+    /** While typing in a text, so saving includes it. */
+    onTextInput: (id: string, fieldKey: string, text: string) => void;
+    /** After typing in a text. */
+    onTextChange: (id: string, fieldKey: string, text: string, previousText: string) => void;
+}
+
+interface EditedText {
+    id: string;
+    fieldKey: string;
+    /** The text before editing. */
+    startText: string;
 }
 
 /** What the preview passes down while rendering: the block being edited in place and the selection's path. */
 interface RenderState extends PreviewProps {
-    editingId: string | null;
-    onEditingChange: (id: string | null) => void;
+    editing: EditedText | null;
+    onEditingChange: (editing: EditedText | null) => void;
     /** What dropping the dragged block or image at the pointer does. */
     drop: PreviewDrop | null;
     selectedPathIds: string[];
@@ -84,7 +106,7 @@ function previewChildren(block: PageBlock, listKey: string, isLiveView: boolean)
 
 function spaceValueText(fields: Record<string, string>, height: number, device: PreviewDevice) {
     const deviceLabel = previewDevices.find(({ value }) => value === device)?.label.toLowerCase();
-    return fields.mode === "fixed" ? `Fixed, ${height} pixels` : `${spaceStep(fields).name}, ${height} pixels on ${deviceLabel}`;
+    return fields.mode === "fixed" ? `Fixed, ${height} pixels` : `${spaceStep(fields).label}, ${height} pixels on ${deviceLabel}`;
 }
 
 /**
@@ -203,37 +225,47 @@ function BlockContent({ block, ...props }: RenderState & { block: PageBlock }): 
             />
         );
     };
-    const text = (fieldKey: string, as: "h2" | "p" | "strong" | "span", className?: string) => (
-        <InlineText block={block} fieldKey={fieldKey} as={as} className={className} {...props} />
+    const text = (fieldKey: string, as: TextTag, className?: string, attributes?: Record<string, string | undefined>) => (
+        <InlineText block={block} fieldKey={fieldKey} as={as} className={className} attributes={attributes} {...props} />
     );
     switch (block.type) {
         case "contentGroup":
-            return children("content");
-        case "space":
-            return <SpacePreview block={block} device={props.device} onChange={props.onSpaceChange} />;
-        case "heading":
             return (
                 <>
-                    {block.fields.eyebrow !== "" && <p className={styles.previewEyebrow}>{block.fields.eyebrow}</p>}
-                    {text("headline", "h2", styles.previewHeadline)}
+                    {hasGroupMedia(block.fields) && (
+                        <div className={styles.previewGroupMedia} aria-hidden>
+                            <MediaBlockPreview fields={groupMedia(block.fields)} isBackground />
+                            <span style={{ opacity: Number(block.fields.overlay) / 100 }} />
+                        </div>
+                    )}
+                    {children("content")}
                 </>
             );
+        case "space":
+            return <SpacePreview block={block} device={props.device} onChange={props.onSpaceChange} />;
+        case "heading": {
+            const { eyebrow, htmlTag, size, textAlignment } = block.fields;
+            const fontSize = headlineSizes.find(({ value }) => value === size)?.fontSize ?? 40;
+            const isEditingEyebrow = props.editing?.id === block.id && props.editing.fieldKey === "eyebrow";
+            return (
+                <div
+                    className={styles.previewHeading}
+                    style={{ "--headline-size": `${props.device === "mobile" ? 14 + (fontSize - 14) / 2 : fontSize}px` } as CSSProperties}
+                    data-align={textAlignment}
+                >
+                    {(plainText(eyebrow) !== "" || isEditingEyebrow) && text("eyebrow", "p", styles.previewEyebrow)}
+                    {text("headline", headlineTag(htmlTag), styles.previewHeadline)}
+                </div>
+            );
+        }
         case "richText":
-            return props.editingId === block.id || block.fields.text.trim() === ""
-                ? text("text", "p", styles.previewParagraph)
-                : block.fields.text
-                      .split(/\n{2,}/)
-                      .filter((paragraph) => paragraph.trim() !== "")
-                      .map((paragraph, index) => (
-                          <p key={index} className={styles.previewParagraph}>
-                              {paragraph}
-                          </p>
-                      ));
+            return text("text", "div", styles.previewRichText, { "data-align": block.fields.textAlignment });
         case "columns":
             return (
                 <div
                     className={styles.previewColumns}
-                    style={{ "--columns": block.fields.count === "1" ? "1fr" : (columnTemplates[block.fields.layout] ?? "1fr 1fr") } as CSSProperties}
+                    data-stacked={props.device === "mobile" ? "" : undefined}
+                    style={{ "--columns": columnTemplate(block.fields.layout) } as CSSProperties}
                 >
                     {children("columns")}
                 </div>
@@ -256,27 +288,42 @@ function BlockContent({ block, ...props }: RenderState & { block: PageBlock }): 
             );
         case "keyFacts":
             return block.lists.facts.length > 0 ? <div className={styles.previewFacts}>{children("facts")}</div> : children("facts");
-        case "keyFact":
-            if (props.isLiveView && block.fields.label === "" && block.fields.description === "") {
-                return null;
-            }
+        case "keyFact": {
+            const { icon, fact, label, description } = block.fields;
+            const iconSource = findImage(icon)?.src;
+            const isEditingKey = (key: string) => props.editing?.id === block.id && props.editing.fieldKey === key;
+            const isEmpty = fact === "" && label === "" && description === "";
+            // An empty text has no place of its own, except in a new fact
+            const isShown = (key: "fact" | "label" | "description") => isEmpty || block.fields[key] !== "" || isEditingKey(key);
             return (
                 <>
-                    <span className={styles.previewFactIcon} aria-hidden>
-                        ◆
-                    </span>
-                    {text("label", "strong", styles.previewFactLabel)}
-                    <span>
-                        {block.fields.description === "" && block.fields.label === "" && !props.isLiveView ? (
-                            <TextPlaceholder widths={["90%", "60%"]} />
-                        ) : (
-                            block.fields.description
-                        )}
-                    </span>
+                    {iconSource != null ? (
+                        <img className={styles.previewFactIcon} src={iconSource} alt="" />
+                    ) : (
+                        isEmpty && !props.isLiveView && <span className={styles.previewFactIcon} data-empty="" aria-hidden />
+                    )}
+                    {isShown("fact") && text("fact", "span", styles.previewFactNumber)}
+                    {isShown("label") && text("label", "strong", styles.previewFactLabel)}
+                    {isShown("description") && text("description", "span")}
                 </>
             );
-        case "callToAction":
-            return text("label", "span", styles.siteButton);
+        }
+        case "callToActionList":
+            return (
+                <div className={styles.previewButtons} data-align={block.fields.alignment}>
+                    {children("callToActions")}
+                </div>
+            );
+        case "callToAction": {
+            const { text: buttonText, variant, icon, iconPosition } = block.fields;
+            const isEmpty = buttonText.trim() === "" && props.editing?.id !== block.id;
+            return (
+                <span className={styles.siteButton} data-variant={variant} data-icon-position={iconPosition} data-empty={isEmpty ? "" : undefined}>
+                    {icon in buttonIcons && <Icon name={buttonIcons[icon]} />}
+                    {text("text", "span")}
+                </span>
+            );
+        }
         case "anchor":
             return (
                 <span className={styles.previewAnchor}>
@@ -286,77 +333,135 @@ function BlockContent({ block, ...props }: RenderState & { block: PageBlock }): 
     }
 }
 
+type TextTag = "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "p" | "div" | "strong" | "span";
+
+function headlineTag(htmlTag: string) {
+    const tags: TextTag[] = ["h1", "h2", "h3", "h4", "h5", "h6"];
+    return tags.find((tag) => tag === htmlTag) ?? "h2";
+}
+
 /** The lines that stand in for an empty text, in the shape of a typical one. */
-const textPlaceholderWidths: Partial<Record<PageBlockType, string[]>> = {
-    heading: ["60%"],
-    richText: ["100%", "94%", "55%"],
-    keyFact: ["70%"],
-    callToAction: ["96px"],
+const textPlaceholderWidths: Record<string, string[]> = {
+    headline: ["60%"],
+    text: ["100%", "94%", "55%"],
+    fact: ["50%"],
+    label: ["70%"],
+    description: ["90%", "60%"],
 };
 
 /**
- * A text of a block that a double click edits right in the preview. The change is applied when leaving the text; Escape discards it.
+ * A text of a block that a double click edits right in the preview, with its formatting. Escape brings back the text from before.
  */
 function InlineText({
     block,
     fieldKey,
     as: Tag,
     className,
-    editingId,
+    attributes,
+    editing,
     onEditingChange,
+    onTextInput,
     onTextChange,
     isLiveView,
-}: RenderState & { block: PageBlock; fieldKey: string; as: "h2" | "p" | "strong" | "span"; className?: string }) {
-    const value = block.fields[fieldKey] ?? "";
-    const isEditing = editingId === block.id && inlineTextFields[block.type] === fieldKey;
-    const isMultiline = block.type === "richText";
-    const isEmpty = value.trim() === "";
+}: RenderState & { block: PageBlock; fieldKey: string; as: TextTag; className?: string; attributes?: Record<string, string | undefined> }) {
+    const wasDiscarded = useRef(false);
+    const isEditing = editing?.id === block.id && editing.fieldKey === fieldKey;
+    // While typing, the element keeps the text it started with, so React doesn't touch what the user changed in it
+    const value = isEditing ? editing.startText : (block.fields[fieldKey] ?? "");
+    const definition = inlineTextFields[block.type]?.find(({ key }) => key === fieldKey);
+    const richText = definition?.richText;
+    const isEmpty = (richText != null ? plainText(value) : value.trim()) === "";
+    const html = richText === "blocks" ? cleanRichText(value) : richText === "line" ? inlineContent(value) : null;
+    // React sets the content again for every new object
+    const content = useMemo(() => (html != null ? { __html: html } : undefined), [html]);
     if (isEmpty && !isEditing && isLiveView) {
         return null;
     }
+    const showsPlaceholder = isEmpty && !isEditing;
+    // In the form that reading the text returns, so only leaving the text changes nothing
+    const startText = richText === "line" && html !== "" ? cleanRichText(`<p>${html}</p>`) : (html ?? value);
+
+    function readText(element: HTMLElement) {
+        if (richText == null) {
+            return element.innerText.replace(/\n/g, " ").trim();
+        }
+        return cleanRichText(richText === "line" ? `<p>${inlineContent(element.innerHTML)}</p>` : element.innerHTML);
+    }
+
+    const commonProps = {
+        // A new element after editing, so React doesn't reconcile against the text the user typed into the DOM
+        key: `${isEditing}-${value}`,
+        className,
+        ...attributes,
+        "data-text-field": fieldKey,
+        "data-editing": isEditing ? "" : undefined,
+        "data-empty": showsPlaceholder ? "" : undefined,
+        "data-starting": isEmpty && isEditing ? "" : undefined,
+        "data-placeholder": definition?.label,
+        contentEditable: isEditing ? (richText != null ? true : ("plaintext-only" as const)) : undefined,
+        suppressContentEditableWarning: true,
+        ref: (element: HTMLElement | null) => {
+            if (isEditing && element != null && document.activeElement !== element) {
+                wasDiscarded.current = false;
+                element.focus();
+                window.getSelection()?.selectAllChildren(element);
+            }
+        },
+        onBlur: (event: FocusEvent<HTMLElement>) => {
+            if (!isEditing) {
+                return;
+            }
+            const next = readText(event.currentTarget);
+            onEditingChange(null);
+            if (wasDiscarded.current || next === startText) {
+                onTextInput(block.id, fieldKey, value);
+            } else {
+                onTextChange(block.id, fieldKey, next, value);
+            }
+        },
+        onPaste: (event: ClipboardEvent<HTMLElement>) => {
+            if (isEditing && richText != null) {
+                // Formatting from elsewhere, e.g. a font, has no place in the block
+                event.preventDefault();
+                const pasted = event.clipboardData.getData("text/plain");
+                document.execCommand("insertText", false, richText === "line" ? pasted.replace(/\s*\n\s*/g, " ") : pasted);
+            }
+        },
+        onInput: (event: FormEvent<HTMLElement>) => {
+            // Browsers leave a line break in an emptied element, which would hide its placeholder
+            if (event.currentTarget.innerText.trim() === "" && event.currentTarget.querySelector("li, p + p") == null) {
+                event.currentTarget.replaceChildren();
+            }
+            const next = readText(event.currentTarget);
+            onTextInput(block.id, fieldKey, next === startText ? value : next);
+        },
+        onKeyDown: (event: KeyboardEvent<HTMLElement>) => {
+            if (!isEditing) {
+                return;
+            }
+            if (event.key === "Escape") {
+                wasDiscarded.current = true;
+                event.currentTarget.blur();
+            } else if (event.key === "Enter" && richText !== "blocks") {
+                event.preventDefault();
+                event.currentTarget.blur();
+            } else if (event.key.toLowerCase() === "u" && (event.ctrlKey || event.metaKey)) {
+                // Underlined text looks like a link, so the blocks don't have it
+                event.preventDefault();
+            }
+        },
+    };
+    const { key, ...elementProps } = commonProps;
+    if (content != null && !showsPlaceholder) {
+        return <Tag key={key} {...elementProps} dangerouslySetInnerHTML={content} />;
+    }
     return (
-        <Tag
-            // A new element after editing, so React doesn't reconcile against the text the user typed into the DOM
-            key={`${isEditing}-${value}`}
-            className={className}
-            data-editing={isEditing ? "" : undefined}
-            data-empty={isEmpty && !isEditing ? "" : undefined}
-            data-starting={isEmpty && isEditing ? "" : undefined}
-            data-placeholder={blockTypes[block.type].fields.find(({ key }) => key === fieldKey)?.label}
-            contentEditable={isEditing ? "plaintext-only" : undefined}
-            suppressContentEditableWarning
-            ref={(element: HTMLElement | null) => {
-                if (isEditing && element != null && document.activeElement !== element) {
-                    element.focus();
-                    window.getSelection()?.selectAllChildren(element);
-                }
-            }}
-            onBlur={(event) => {
-                if (isEditing) {
-                    const next = event.currentTarget.innerText.replace(/\n$/, "");
-                    onEditingChange(null);
-                    if (next !== value) {
-                        onTextChange(block.id, fieldKey, next);
-                    }
-                }
-            }}
-            onInput={(event) => {
-                // Browsers leave a line break in an emptied element, which would hide its placeholder
-                if (event.currentTarget.innerText.trim() === "") {
-                    event.currentTarget.replaceChildren();
-                }
-            }}
-            onKeyDown={(event) => {
-                if (event.key === "Escape") {
-                    event.currentTarget.innerText = value;
-                    event.currentTarget.blur();
-                } else if (event.key === "Enter" && !isMultiline) {
-                    event.preventDefault();
-                    event.currentTarget.blur();
-                }
-            }}
-        >
-            {isEmpty && !isEditing ? <TextPlaceholder widths={textPlaceholderWidths[block.type] ?? ["60%"]} /> : value}
+        <Tag key={key} {...elementProps}>
+            {showsPlaceholder ? (
+                <TextPlaceholder widths={block.type === "callToAction" ? ["96px"] : (textPlaceholderWidths[fieldKey] ?? ["60%"])} />
+            ) : (
+                value
+            )}
         </Tag>
     );
 }
@@ -400,7 +505,9 @@ function PreviewBlock({
             className={styles.previewBlock}
             data-preview-block={block.id}
             data-type={block.type}
-            data-background={block.type === "contentGroup" ? block.fields.background : undefined}
+            data-column={block.type === "column" ? index + 1 : undefined}
+            data-background={block.type === "contentGroup" ? block.fields.backgroundColor : undefined}
+            data-inverted={block.type === "contentGroup" && isInverted(block.fields) ? "" : undefined}
             data-selected={isSelected ? "" : undefined}
             data-hovered={isHovered ? "" : undefined}
             data-hidden={!block.visible ? "" : undefined}
@@ -409,12 +516,20 @@ function PreviewBlock({
             title={inlineTextFields[block.type] != null && !props.isLiveView ? "Double-click to edit the text" : undefined}
             onClick={(event: MouseEvent) => {
                 event.stopPropagation();
+                // Links lead nowhere here
+                if (event.target instanceof Element && event.target.closest("a") != null) {
+                    event.preventDefault();
+                }
                 props.onSelect(block.id);
             }}
             onDoubleClick={(event: MouseEvent) => {
-                if (inlineTextFields[block.type] != null && !props.isLiveView) {
+                const texts = inlineTextFields[block.type];
+                if (texts != null && !props.isLiveView && props.editing?.id !== block.id) {
                     event.stopPropagation();
-                    props.onEditingChange(block.id);
+                    const clicked =
+                        event.target instanceof Element ? event.target.closest<HTMLElement>("[data-text-field]")?.dataset.textField : undefined;
+                    const fieldKey = clicked ?? texts[0].key;
+                    props.onEditingChange({ id: block.id, fieldKey, startText: block.fields[fieldKey] ?? "" });
                 }
             }}
             onMouseOver={(event: MouseEvent) => {
@@ -452,7 +567,7 @@ function PreviewBlock({
  * edits its text in place, and + inserts a block below the hovered one.
  */
 export function PageBlockPreview({ blocks, selectedPathIds, ...props }: PreviewProps & { blocks: PageBlock[]; selectedPathIds: string[] }) {
-    const [editingId, setEditingId] = useState<string | null>(null);
+    const [editing, setEditing] = useState<EditedText | null>(null);
     const pageRef = useRef<HTMLDivElement>(null);
     const { dragType } = props;
     const drop = usePreviewDrop({
@@ -474,8 +589,8 @@ export function PageBlockPreview({ blocks, selectedPathIds, ...props }: PreviewP
             <PreviewBlocks
                 {...props}
                 drop={drop}
-                editingId={editingId}
-                onEditingChange={setEditingId}
+                editing={editing}
+                onEditingChange={setEditing}
                 selectedPathIds={selectedPathIds}
                 isInsideSelected={false}
                 address={pageListAddress}

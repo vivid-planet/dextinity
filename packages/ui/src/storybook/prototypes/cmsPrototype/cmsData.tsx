@@ -213,6 +213,25 @@ export interface Asset {
     usedOn: { label: string; href: string }[];
 }
 
+const sampleIcons = [
+    {
+        id: "icon-structure",
+        name: "icon-structure.svg",
+        drawing: '<path d="M16 4 28 10 16 16 4 10Z"/><path d="m4 16 12 6 12-6"/><path d="m4 22 12 6 12-6"/>',
+    },
+    {
+        id: "icon-open",
+        name: "icon-open.svg",
+        drawing: '<rect x="6" y="14" width="20" height="14" rx="3"/><path d="M11 14V9a5 5 0 0 1 9.6-2"/>',
+    },
+    { id: "icon-shield", name: "icon-shield.svg", drawing: '<path d="M16 3 27 7v8c0 7-5 11-11 14C10 26 5 22 5 15V7Z"/><path d="m11 15 4 4 7-7"/>' },
+    {
+        id: "icon-globe",
+        name: "icon-globe.svg",
+        drawing: '<circle cx="16" cy="16" r="12"/><path d="M4 16h24M16 4c8 8 8 16 0 24M16 4c-8 8-8 16 0 24"/>',
+    },
+];
+
 export const assets: Asset[] = [
     {
         id: "home-stage",
@@ -324,6 +343,16 @@ export const assets: Asset[] = [
         alt: "Example Inc.",
         usedOn: [],
     },
+    ...sampleIcons.map(({ id, name, drawing }): Asset => ({
+        id,
+        name,
+        folderId: "brand",
+        type: "image",
+        src: `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none" stroke="#14b8b0" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">${drawing}</svg>`)}`,
+        size: "2 KB",
+        uploaded: "01.02.2026 by Max Mustermann",
+        usedOn: [],
+    })),
     {
         id: "terms",
         name: "terms.pdf",

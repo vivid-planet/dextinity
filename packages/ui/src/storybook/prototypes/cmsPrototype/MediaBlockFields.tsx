@@ -44,6 +44,8 @@ interface MediaBlockFieldsProps {
     onChange: (fields: Record<string, string>) => void;
     /** The file dragged from the sidebar: it can be dropped on the fields that take it. */
     dragAsset: LibraryAsset | null;
+    /** The media fills the area of another block, so it has no aspect ratio of its own. */
+    isBackground?: boolean;
     /** Shows the dropped file in the block, as an image or a video. */
     onDropMedia: (asset: LibraryAsset) => void;
     /** Moves the entered link to the other video service, which can be undone. */
@@ -51,7 +53,7 @@ interface MediaBlockFieldsProps {
 }
 
 /** Marks its content as a place for the dragged file. */
-function AssetDropArea({
+export function AssetDropArea({
     isPossible,
     isNeeded = false,
     onDrop,
@@ -89,14 +91,14 @@ function AssetDropArea({
     );
 }
 
-function AssetPicker({
+export function AssetPicker({
     kind,
     value,
     placeholder,
     isPossible = () => true,
     onChange,
 }: {
-    kind: "image" | "video";
+    kind: "image" | "video" | "file";
     /** Limits the files to choose from. */
     isPossible?: (asset: Asset) => boolean;
     value: Asset | null;
@@ -322,7 +324,7 @@ function PreviewImageField({
  * another one is shown.
  */
 export function MediaBlockFields(props: MediaBlockFieldsProps) {
-    const { id, fields, onChange } = props;
+    const { id, fields, onChange, isBackground = false } = props;
     const type = activeMediaType(fields);
     return (
         <>
@@ -330,8 +332,8 @@ export function MediaBlockFields(props: MediaBlockFieldsProps) {
                 <SegmentedControl
                     aria-label="Type"
                     overflow="wrap"
-                    className={styles.mediaTypes}
-                    slotProps={{ group: { className: styles.mediaTypeOptions }, option: { className: styles.mediaTypeOption } }}
+                    className={styles.stackedChoice}
+                    slotProps={{ group: { className: styles.stackedOptions }, option: { className: styles.stackedOption } }}
                     value={type}
                     onChange={(activeType) => onChange({ ...fields, activeType })}
                     options={mediaTypes.map((value) => ({ value, label: mediaTypeLabels[value], icon: <Icon name={typeIcons[value]} /> }))}
@@ -346,23 +348,25 @@ export function MediaBlockFields(props: MediaBlockFieldsProps) {
                     <PreviewImageField {...props} type={type} />
                 </>
             )}
-            <Field label="Aspect ratio">
-                <Select
-                    name={`${id}-aspectRatio`}
-                    value={fields.aspectRatio}
-                    onChange={(aspectRatio) => aspectRatio != null && onChange({ ...fields, aspectRatio })}
-                    options={aspectRatios.map(({ value, group }) => ({
-                        value,
-                        label: aspectRatioLabel(value),
-                        group,
-                        icon: (
-                            <span className={styles.ratioIcon}>
-                                <span data-orientation={group} style={{ "--ratio": cssAspectRatio(value) } as CSSProperties} />
-                            </span>
-                        ),
-                    }))}
-                />
-            </Field>
+            {!isBackground && (
+                <Field label="Aspect ratio">
+                    <Select
+                        name={`${id}-aspectRatio`}
+                        value={fields.aspectRatio}
+                        onChange={(aspectRatio) => aspectRatio != null && onChange({ ...fields, aspectRatio })}
+                        options={aspectRatios.map(({ value, group }) => ({
+                            value,
+                            label: aspectRatioLabel(value),
+                            group,
+                            icon: (
+                                <span className={styles.ratioIcon}>
+                                    <span data-orientation={group} style={{ "--ratio": cssAspectRatio(value) } as CSSProperties} />
+                                </span>
+                            ),
+                        }))}
+                    />
+                </Field>
+            )}
         </>
     );
 }

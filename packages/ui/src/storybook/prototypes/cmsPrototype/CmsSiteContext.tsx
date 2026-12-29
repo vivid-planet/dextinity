@@ -2,6 +2,7 @@ import { createContext, type PropsWithChildren, useContext, useState } from "rea
 
 import { applyScenario, getCopyId, lengthen, type Scenario } from "../../scenario";
 import { type SitePage, siteTree } from "./cmsData";
+import { setLinkablePages } from "./linkBlock";
 import type { PageBlock } from "./pageBlocks";
 
 export interface Redirect {
@@ -44,9 +45,10 @@ export interface BlockClipboard {
     blocks: PageBlock[];
     /** The page the blocks were copied from. */
     sourcePageLabel: string;
+    wereCut?: boolean;
 }
 
-const blockClipboardKey = "dextinity-cms-prototype-block-clipboard-v2";
+const blockClipboardKey = "dextinity-cms-prototype-block-clipboard-v3";
 
 function readBlockClipboard(): BlockClipboard | null {
     try {
@@ -87,6 +89,8 @@ export function CmsSiteProvider({
     const [ownPages, setOwnPages] = useState(initialPages);
     const pages = scopePages?.pages ?? ownPages;
     const setPages = scopePages?.setPages ?? setOwnPages;
+    // During rendering, because the blocks rendered inside already describe where their links lead
+    setLinkablePages(pages);
     const [redirects, setRedirects] = useState(initialRedirects);
     // Also in the session storage, so copied blocks survive reloading the frame, as with the system clipboard
     const [blockClipboard, setBlockClipboardState] = useState(readBlockClipboard);

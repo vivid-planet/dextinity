@@ -249,6 +249,7 @@ export {
     type RichTextEditorHeadingLevel,
     type RichTextEditorInlineStyle,
     type RichTextEditorLabels,
+    type RichTextEditorLink,
     type RichTextEditorTextAlign,
     type RichTextEditorTextPlaceholder,
 } from "./components/richTextEditor/RichTextEditor";

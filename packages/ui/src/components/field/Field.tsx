@@ -278,7 +278,9 @@ export const Field = forwardRef<HTMLDivElement, FieldProps>(function Field(
 
     const focusControl = useCallback(
         (event: MouseEvent<HTMLDivElement>) => {
-            if (disabled || (event.target instanceof Element && event.target.closest(interactiveSelector))) {
+            // React also passes on events from a dialog or menu the control renders into a portal; those aren't in the box
+            const isInBox = event.target instanceof Element && event.currentTarget.contains(event.target);
+            if (disabled || !isInBox || (event.target as Element).closest(interactiveSelector)) {
                 return;
             }
             const element = event.currentTarget.ownerDocument.getElementById(controlId);

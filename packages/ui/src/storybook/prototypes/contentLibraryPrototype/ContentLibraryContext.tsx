@@ -17,7 +17,7 @@ import {
 import { copyResultSetting, roleSetting, roleTitles, writableScopesSetting } from "./contentLibraryOptions";
 
 /** The cases of the concept, as Storybook's toolbar sets them: the role, and how many scopes the editor may write to. */
-export interface ContentLibrarySettings {
+interface ContentLibrarySettings {
     role: Role;
     /** The next copy fails, to show the error. */
     failCopies: boolean;

@@ -124,7 +124,7 @@ const libraryAssets: ScopeAsset[] = [
     ...productAssets,
 ];
 
-export function findLibraryAsset(id: string) {
+function findLibraryAsset(id: string) {
     return libraryAssets.find((asset) => asset.id === id);
 }
 

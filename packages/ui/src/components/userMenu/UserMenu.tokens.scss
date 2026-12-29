@@ -9,6 +9,8 @@
     --dextinity-user-menu-name-color: var(--dextinity-color-text);
     // Color of the user's role or email below the name
     --dextinity-user-menu-role-color: var(--dextinity-color-text-subtle);
+    // Line above the footer, e.g. the version
+    --dextinity-user-menu-footer-border-color: var(--dextinity-color-line);
     // Color of the labels above the two people while impersonating
     --dextinity-user-menu-identity-label-color: var(--dextinity-color-text-subtle);
     // Ring around the avatar in the top bar while impersonating

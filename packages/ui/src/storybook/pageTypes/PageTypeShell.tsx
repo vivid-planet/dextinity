@@ -6,7 +6,7 @@ import { ScopeSwitcher } from "../../components/scopeSwitcher/ScopeSwitcher";
 import { sideNavGroups } from "../../components/sideNav/__stories__/sideNavStoryData";
 import { getSideNavAncestorIds, SideNav } from "../../components/sideNav/SideNav";
 import { SideNavHeader } from "../../components/sideNavHeader/SideNavHeader";
-import { StoryInfoMenu, StoryScopeSwitcher, StoryUserMenu } from "../../components/topBar/__stories__/topBarStoryParts";
+import { StoryInfoMenu, StoryScopeSwitcher } from "../../components/topBar/__stories__/topBarStoryParts";
 import { TopBar } from "../../components/topBar/TopBar";
 import { ProductLogo, ProductSign } from "../ProductLogo";
 import { StoryAssistant } from "../StoryAssistant";
@@ -14,6 +14,8 @@ import styles from "./PageTypeShell.module.scss";
 import { usePrototypeNavigation } from "./prototypeNavigation";
 import { type PrototypeSession, usePrototypeSession } from "./prototypeSession";
 import { ShellCommandPalette } from "./ShellCommandPalette";
+import { ShellUserMenu } from "./ShellUserMenu";
+import { useAccessibilitySettings } from "./useAccessibilitySettings";
 
 function ShellNav({ initialCurrentId }: { initialCurrentId: string }) {
     const prototype = usePrototypeNavigation();
@@ -72,6 +74,7 @@ export interface PageTypeShellProps {
 export function PageTypeShell({ currentId, overlay, children }: PropsWithChildren<PageTypeShellProps>) {
     const prototype = usePrototypeNavigation();
     const session = usePrototypeSession();
+    useAccessibilitySettings();
     const [ownNavCollapsed, setOwnNavCollapsed] = useState(false);
     const navCollapsed = prototype?.navCollapsed ?? ownNavCollapsed;
     const setNavCollapsed = prototype?.onNavCollapsedChange ?? setOwnNavCollapsed;
@@ -89,7 +92,7 @@ export function PageTypeShell({ currentId, overlay, children }: PropsWithChildre
                         scope={session?.scope != null ? <SessionScopeSwitcher scope={session.scope} /> : <StoryScopeSwitcher />}
                         assistantSwitch={<AiAssistantSwitch />}
                         infoMenu={<StoryInfoMenu />}
-                        userMenu={<StoryUserMenu key={`user-${session?.userName}`} name={session?.userName} role={session?.userRole} />}
+                        userMenu={<ShellUserMenu key={`user-${session?.userName}`} />}
                     />
                 }
                 assistant={<StoryAssistant context={session?.assistant} onClose={() => setAssistantOpen(false)} />}

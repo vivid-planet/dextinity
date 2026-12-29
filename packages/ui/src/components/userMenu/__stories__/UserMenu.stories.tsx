@@ -75,6 +75,7 @@ const meta = {
     argTypes: {
         placement: { control: "select", options: ["bottom-start", "bottom-end", "top-start", "top-end"] },
         children: { control: false },
+        footer: { control: false },
         impersonatedUser: { control: "object" },
         labels: { control: false },
         className: { control: false },
@@ -107,6 +108,16 @@ export const Default: Story = {
 export const Open: Story = {
     args: {
         open: true,
+    },
+};
+
+/**
+ * A quiet line below the logout, e.g. the app's version.
+ */
+export const WithFooter: Story = {
+    args: {
+        open: true,
+        footer: "Version 10.17.0",
     },
 };
 

@@ -73,12 +73,16 @@ export interface UserMenuProps extends Omit<HTMLAttributes<HTMLButtonElement>, "
     labels?: Partial<UserMenuLabels>;
     /** The user settings, e.g. theme, density, and interface language as `MenuRadioGroup`s, or a link to the keyboard shortcuts. */
     children?: ReactNode;
+    /** A quiet line below the logout, e.g. the app's version with a link to "About". */
+    footer?: ReactNode;
     /** Added alongside the component's own classes. */
     className?: string;
 }
 
 /**
- * The menu at the person's avatar in the top bar: who is signed in, whom they impersonate, the user settings, and logout.
+ * The menu at the person's avatar in the top bar: who is signed in, whom they impersonate, the user settings, and logout. It is for quick
+ * access; keep it short with submenus for the settings, and link to the person's account page for everything that needs explaining or
+ * managing.
  */
 export const UserMenu = forwardRef<HTMLButtonElement, UserMenuProps>(function UserMenu(
     {
@@ -91,6 +95,7 @@ export const UserMenu = forwardRef<HTMLButtonElement, UserMenuProps>(function Us
         onOpenChange,
         children,
         onLogout,
+        footer,
         placement = "bottom-end",
         labels: labelsProp,
         className,
@@ -174,6 +179,7 @@ export const UserMenu = forwardRef<HTMLButtonElement, UserMenuProps>(function Us
                     <MenuItem label={labels.logout} icon={<Icon name="logout" />} onClick={onLogout} />
                 </>
             )}
+            {footer != null && <div className={styles.footer}>{footer}</div>}
         </Menu>
     );
 });

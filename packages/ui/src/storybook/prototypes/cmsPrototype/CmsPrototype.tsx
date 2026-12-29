@@ -11,6 +11,8 @@ import { type PrototypeSession, PrototypeSessionContext } from "../../pageTypes/
 import { useScenario } from "../../scenario";
 import { PrototypeApp } from "../PrototypeApp";
 import { cmsPrototype } from "../prototypes";
+import { CmsAccountProvider } from "./account/AccountContext";
+import { accountSections, CmsAccount } from "./account/CmsAccount";
 import { AssetDetail } from "./assetLibrary/AssetDetail";
 import { AssetLibrary } from "./assetLibrary/AssetLibrary";
 import { AssetLibraryProvider } from "./assetLibrary/AssetLibraryContext";
@@ -54,6 +56,10 @@ function renderPage(pages: SitePage[], initialPages: SitePage[], pageId: string)
     }
     if (section === "assets" && id != null) {
         return <AssetDetail assetId={id} />;
+    }
+    if (section === "account") {
+        const accountSection = accountSections.find((candidate) => candidate.value === (id ?? "profile"));
+        return accountSection != null ? <CmsAccount section={accountSection.value} /> : undefined;
     }
     if (section === "users" && id != null) {
         return <CmsUserDetail userId={id} />;
@@ -159,6 +165,8 @@ function CmsApp() {
             scope: formatSite(site),
             suggestions: ["What changed since yesterday?", "Which pages haven't been reviewed for long?", "Summarize the latest news"],
         },
+        accountPageId: "account",
+        userMenuLinks: [{ label: "MCP connections", icon: "hub", pageId: "account/connections" }],
     };
     return (
         <PrototypeSessionContext.Provider value={session}>
@@ -166,6 +174,8 @@ function CmsApp() {
                 prototype={cmsPrototype}
                 navGroups={getNavGroups(canOpen)}
                 canOpen={canOpen}
+                // The account's sections are tabs of one page, so the focus stays on the tab
+                getPageKey={(pageId) => (pageId.startsWith("account/") ? "account" : pageId)}
                 renderPage={(pageId) => {
                     if (!canOpen(pageId)) {
                         return <PageNotAvailable />;
@@ -203,7 +213,9 @@ export function CmsPrototype() {
             <CmsUsersProvider>
                 <CmsAccessProvider>
                     <AssetLibraryProvider key={scenario} scenario={scenario}>
-                        <CmsApp />
+                        <CmsAccountProvider>
+                            <CmsApp />
+                        </CmsAccountProvider>
                     </AssetLibraryProvider>
                 </CmsAccessProvider>
             </CmsUsersProvider>

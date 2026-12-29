@@ -161,39 +161,53 @@ export class ActionLogsSubscriber implements EventSubscriber {
     }
 
     // The snapshot holds the sorted primary keys of the entities selected in each owned many-to-many collection that
-    // isn't hidden. A
-    // collection that isn't loaded can't have changed in this flush, so its stored selection is loaded instead. An
-    // entity that is only a reference has no collection at all.
+    // isn't hidden.
     private async getSelectedPrimaryKeys(
         entity: AnyEntity,
         entityMetadata: EntityMetadata<AnyEntity>,
         entityManager: EntityManager<PostgreSqlDriver>,
     ): Promise<Record<string, unknown>> {
         const relations = entityMetadata.relations.filter(isLoggedManyToMany);
-        const unloadedRelationNames = relations
-            .filter((relation) => {
-                const collection = entity[relation.name];
-                return !Utils.isCollection(collection) || !collection.isInitialized();
-            })
-            .map((relation) => relation.name);
+        const relationNamesToLoad = relations.filter((relation) => keepsStoredSelection(entity[relation.name])).map((relation) => relation.name);
         const storedEntity =
-            unloadedRelationNames.length > 0
-                ? await entityManager.fork().findOne(entityMetadata.class, wrap(entity, true).getPrimaryKey() as FilterQuery<AnyEntity>, {
-                      populate: unloadedRelationNames as never,
-                  })
+            relationNamesToLoad.length > 0
+                ? await entityManager
+                      // Outside the open transaction, the query would wait for a second connection and miss uncommitted changes.
+                      .fork({ keepTransactionContext: true })
+                      .findOne(entityMetadata.class, wrap(entity, true).getPrimaryKey() as FilterQuery<AnyEntity>, {
+                          populate: relationNamesToLoad as never,
+                      })
                 : null;
 
         const selectedPrimaryKeys: Record<string, unknown> = {};
         for (const relation of relations) {
-            const collection: Collection<AnyEntity> = unloadedRelationNames.includes(relation.name)
+            const storedCollection: Collection<AnyEntity> | undefined = relationNamesToLoad.includes(relation.name)
                 ? storedEntity?.[relation.name]
-                : entity[relation.name];
-            selectedPrimaryKeys[relation.name] = (collection?.getItems(false) ?? [])
-                .map((item) => String(wrap(item, true).getPrimaryKey(true)))
-                .sort();
+                : undefined;
+            const collection: Collection<AnyEntity> | undefined = entity[relation.name];
+            const primaryKeys = [...(storedCollection?.getItems(false) ?? []), ...(collection?.getItems(false) ?? [])]
+                // An entity created in the same flush has no primary key yet if the database generates it.
+                .filter((item) => wrap(item, true).hasPrimaryKey())
+                .map((item) => String(wrap(item, true).getPrimaryKey(true)));
+            selectedPrimaryKeys[relation.name] = [...new Set(primaryKeys)].sort();
         }
         return selectedPrimaryKeys;
     }
+}
+
+// Whether the flush keeps all stored items of the collection, so that they have to be loaded for the snapshot.
+function keepsStoredSelection(collection: unknown): boolean {
+    // An entity that is only a reference has no collection at all.
+    if (!Utils.isCollection(collection)) {
+        return true;
+    }
+    // Items can be added to a collection that isn't loaded, but not removed from it.
+    if (!collection.isInitialized()) {
+        return true;
+    }
+    // MikroORM ignores an empty selection that is set on a collection that isn't loaded: it marks the collection as
+    // initialized, but not as dirty, and stores no change.
+    return collection.getSnapshot() === undefined && !collection.isDirty();
 }
 
 function isLoggedManyToMany(relation: EntityProperty): boolean {

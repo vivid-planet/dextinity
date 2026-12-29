@@ -58,6 +58,8 @@ The entity doesn't need to extend `BaseEntity`, but the API fails at startup unl
 
 The snapshot holds the entity's own fields, the ID of each entity it references through a many-to-one or owning one-to-one relation, and the sorted IDs of the entities selected in each owned many-to-many relation, for instance the tags of a product. Changing only such a selection logs an update of the entity as well. Other collections, like one-to-many relations, aren't stored.
 
+A change on the inverse side of a many-to-many relation, for instance of the products of a tag, is only logged reliably if the tags of the added and removed products are loaded before the change. A selected entity that is created in the same flush is missing in the snapshot if the database generates its ID.
+
 :::caution
 Every user who may read the action log of an entity reads its complete snapshot, including fields the GraphQL API doesn't return, or only returns with a stricter permission. Mark such fields with `hidden: true` to leave them out of the snapshot:
 

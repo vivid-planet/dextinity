@@ -301,10 +301,7 @@ export function createEmailCampaignsResolver({
 
                 const state = getScheduledCampaignSendingState({ scheduledAt: campaign.scheduledAt, brevoSendingState });
 
-                if (state !== campaign.sendingState) {
-                    wrap(campaign).assign({ sendingState: state });
-                    await this.entityManager.flush();
-                }
+                await this.campaignsService.updateScheduledSendingState(campaign, state);
             }
 
             return campaign.sendingState;

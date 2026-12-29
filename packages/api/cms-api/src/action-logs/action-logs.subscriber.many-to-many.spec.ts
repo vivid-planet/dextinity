@@ -133,18 +133,100 @@ describe("ActionLogsSubscriber with many-to-many collections", () => {
         expect(computeChangeSet).not.toHaveBeenCalled();
     });
 
-    // An unloaded selection can't have changed, so leaving it out would show it as removed in the comparison.
-    it("stores the stored IDs of a selection that isn't loaded", async () => {
+    describe("with a stored selection that isn't loaded", () => {
+        function mockStoredItem(entityManager: EntityManager) {
+            const storedEntityManager = orm.em.fork();
+            const storedItem = storedEntityManager.create(Item, {
+                id: ITEM_ID,
+                name: "Item",
+                tags: [storedEntityManager.getReference(Tag, TAG_A_ID)],
+            });
+            const findOne = vi.fn().mockResolvedValue(storedItem);
+            const fork = vi.spyOn(entityManager, "fork").mockReturnValue({ findOne } as never);
+            return { findOne, fork };
+        }
+
+        function createItemWithUnloadedTags(entityManager: EntityManager): Item {
+            const item = entityManager.map(Item, { id: ITEM_ID, name: "Item" });
+            expect(item.tags.isInitialized()).toBe(false);
+            return item;
+        }
+
+        // Leaving the selection out would show it as removed in the comparison.
+        it("stores the stored IDs", async () => {
+            const entityManager = orm.em.fork();
+            const item = entityManager.getReference(Item, ITEM_ID);
+            const { findOne } = mockStoredItem(entityManager);
+
+            const actionLog = await createSubscriber(entityManager).createLog(
+                createChangeSet(entityManager, item, ChangeSetType.UPDATE),
+                entityManager,
+            );
+
+            expect(findOne).toHaveBeenCalledWith(Item, ITEM_ID, { populate: ["tags"] });
+            expect(actionLog?.snapshot).toMatchObject({ tags: [TAG_A_ID] });
+        });
+
+        it("loads the stored IDs in the open transaction", async () => {
+            const entityManager = orm.em.fork();
+            const item = createItemWithUnloadedTags(entityManager);
+            const { fork } = mockStoredItem(entityManager);
+
+            await createSubscriber(entityManager).createLog(createChangeSet(entityManager, item, ChangeSetType.UPDATE), entityManager);
+
+            expect(fork).toHaveBeenCalledWith({ keepTransactionContext: true });
+        });
+
+        it("stores an added item together with the stored IDs", async () => {
+            const entityManager = orm.em.fork();
+            const item = createItemWithUnloadedTags(entityManager);
+            item.tags.add(entityManager.getReference(Tag, TAG_B_ID));
+            mockStoredItem(entityManager);
+
+            const actionLog = await createSubscriber(entityManager).createLog(
+                createChangeSet(entityManager, item, ChangeSetType.UPDATE),
+                entityManager,
+            );
+
+            expect(actionLog?.snapshot).toMatchObject({ tags: [TAG_A_ID, TAG_B_ID] });
+        });
+
+        it("stores only the new IDs when the selection is replaced", async () => {
+            const entityManager = orm.em.fork();
+            const item = createItemWithUnloadedTags(entityManager);
+            item.tags.set([entityManager.getReference(Tag, TAG_B_ID)]);
+            mockStoredItem(entityManager);
+
+            const actionLog = await createSubscriber(entityManager).createLog(
+                createChangeSet(entityManager, item, ChangeSetType.UPDATE),
+                entityManager,
+            );
+
+            expect(actionLog?.snapshot).toMatchObject({ tags: [TAG_B_ID] });
+        });
+
+        // MikroORM doesn't delete the stored selection in this case.
+        it("stores the stored IDs when an empty selection is set", async () => {
+            const entityManager = orm.em.fork();
+            const item = createItemWithUnloadedTags(entityManager);
+            item.tags.set([]);
+            mockStoredItem(entityManager);
+
+            const actionLog = await createSubscriber(entityManager).createLog(
+                createChangeSet(entityManager, item, ChangeSetType.UPDATE),
+                entityManager,
+            );
+
+            expect(actionLog?.snapshot).toMatchObject({ tags: [TAG_A_ID] });
+        });
+    });
+
+    it("leaves out a selected entity that has no ID yet", async () => {
         const entityManager = orm.em.fork();
-        const storedEntityManager = orm.em.fork();
-        const storedItem = storedEntityManager.create(Item, { id: ITEM_ID, name: "Item", tags: [storedEntityManager.getReference(Tag, TAG_A_ID)] });
-        const item = entityManager.getReference(Item, ITEM_ID);
-        const findOne = vi.fn().mockResolvedValue(storedItem);
-        vi.spyOn(entityManager, "fork").mockReturnValue({ findOne } as never);
+        const item = entityManager.create(Item, { id: ITEM_ID, name: "Item", tags: [entityManager.getReference(Tag, TAG_A_ID), new Tag()] });
 
-        const actionLog = await createSubscriber(entityManager).createLog(createChangeSet(entityManager, item, ChangeSetType.UPDATE), entityManager);
+        const actionLog = await createSubscriber(entityManager).createLog(createChangeSet(entityManager, item, ChangeSetType.CREATE), entityManager);
 
-        expect(findOne).toHaveBeenCalledWith(Item, ITEM_ID, { populate: ["tags"] });
         expect(actionLog?.snapshot).toMatchObject({ tags: [TAG_A_ID] });
     });
 

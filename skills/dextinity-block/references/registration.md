@@ -155,13 +155,3 @@ PageContentBlock (blocks block)
 ├── accordion, richText, heading, media, featureList, teaser, ...
 └── pageTreeIndex, and any other page-level-only blocks
 ```
-
----
-
-## Discovering Registration Targets
-
-1. **Search for `createBlocksBlock`** across the API directory to find all blocks blocks.
-2. **Check `PageContentBlock`** first -- it is the primary registration target.
-3. **Check `ContentGroupBlock`** -- if it exists and has similar blocks, also register there.
-4. **Inspect `ColumnsBlock`** and `AccordionBlock` -- only add blocks there if they suit constrained-width contexts.
-5. **Use the same key** in all targets.

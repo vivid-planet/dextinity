@@ -2286,8 +2286,8 @@ importers:
         specifier: ^3.1.0
         version: 3.1.0
       cron-parser:
-        specifier: ^5.12.0
-        version: 5.12.0
+        specifier: ^5.12.1
+        version: 5.12.1
       dataloader:
         specifier: ^2.2.3
         version: 2.2.3
@@ -11516,8 +11516,8 @@ packages:
   create-require@1.1.1:
     resolution: {integrity: sha512-dcKFX3jn0MpIaXjisoRvexIJVEKzaq7z2rZKxf+MSr9TkdmHmsU4m2lcLojrj/FHl8mk5VxMmYA+ftRkP/3oKQ==}
 
-  cron-parser@5.12.0:
-    resolution: {integrity: sha512-yDoIDkBWB+pzzd556dl91UxHK+nTZN5HU7a6IONqIP9Ai3YiOuP/FshROunHxE1ty3T4lbFY4Twewr2wANi4xQ==}
+  cron-parser@5.12.1:
+    resolution: {integrity: sha512-MH7hI3BrNqNzFvJy6czIYLVqQPkmFRDzXPf3Y0czmx8+KBaW3P0+TshOYsDixyL8eQbxmekH19cPDUCDXMeJ8w==}
     engines: {node: '>=18'}
 
   cross-fetch@3.2.0:
@@ -29222,7 +29222,7 @@ snapshots:
 
   create-require@1.1.1: {}
 
-  cron-parser@5.12.0:
+  cron-parser@5.12.1:
     dependencies:
       luxon: 3.7.2
 

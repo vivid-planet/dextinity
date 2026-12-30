@@ -4,6 +4,7 @@ import { DynamicModule, Global, Module, Provider } from "@nestjs/common";
 import { BlobStorageModule } from "../blob-storage/blob-storage.module";
 import { FileValidationService } from "../file-utils/file-validation.service";
 import { ImgproxyModule } from "../imgproxy/imgproxy.module";
+import { DeleteUnlinkedFileUploadsCommand } from "./delete-unlinked-file-uploads.command";
 import { FileUpload } from "./entities/file-upload.entity";
 import { FileUploadExpirationSubscriber } from "./file-upload-expiration.subscriber";
 import { FileUploadsConfig } from "./file-uploads.config";
@@ -36,6 +37,7 @@ export class FileUploadsModule {
             FileUploadsService,
             fileUploadsFileValidatorProvider,
             FileUploadExpirationSubscriber,
+            DeleteUnlinkedFileUploadsCommand,
         ];
 
         if (options.download) {

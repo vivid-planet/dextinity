@@ -59,7 +59,7 @@
         "eslint-plugin-simple-import-sort": "^12.1.1",
         "eslint-plugin-unused-imports": "^4.4.1",
         "globals": "^17.15.1",
-        "typescript-eslint": "^8.76.0"
+        "typescript-eslint": "^8.77.0"
     },
     "devDependencies": {
         "eslint": "^9.39.5",

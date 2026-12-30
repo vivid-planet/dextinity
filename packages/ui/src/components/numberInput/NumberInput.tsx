@@ -5,6 +5,7 @@ import { ControlFrame, type PureControlProps, useControlState } from "../field/C
 import type { FieldOwnerState } from "../field/Field";
 import { Icon } from "../icon/Icon";
 import styles from "./NumberInput.module.scss";
+import { useForeignDecimalSign } from "./useForeignDecimalSign";
 
 /**
  * Texts for assistive technology.
@@ -85,7 +86,8 @@ export interface NumberInputProps
     /** How the value is shown, e.g. `{ style: "percent" }` or grouping. `decimals` takes precedence for the decimal places. */
     format?: Intl.NumberFormatOptions;
     /**
-     * The locale for showing and parsing the value, e.g. the decimal separator.
+     * The locale for showing and parsing the value, e.g. the decimal sign. A comma or dot that the user enters with up to two digits after
+     * it is a decimal sign in each locale: in English, `8,20` becomes `8.20`, and `1,234` stays a thousand.
      *
      * @defaultValue the browser's locale
      */
@@ -127,6 +129,7 @@ export const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(functi
         "aria-labelledby": ariaLabelledBy,
         "aria-describedby": ariaDescribedBy,
         "aria-invalid": ariaInvalid,
+        onPaste,
         ...restProps
     },
     ref,
@@ -137,6 +140,7 @@ export const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(functi
         [decimals, format],
     );
     const { readOnly } = useControlState(disabledProp, readOnlyProp);
+    const { handleChange, handlePaste, handleValueCommitted } = useForeignDecimalSign({ locale, onPaste });
     const showsSteppers = steppers && !readOnly;
 
     return (
@@ -160,6 +164,7 @@ export const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(functi
                     name={name}
                     value={value}
                     onValueChange={(next) => onChange(next)}
+                    onValueCommitted={handleValueCommitted}
                     min={min}
                     max={max}
                     step={step}
@@ -175,6 +180,8 @@ export const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(functi
                         {...restProps}
                         {...control}
                         ref={ref}
+                        onChange={handleChange}
+                        onPaste={handlePaste}
                         aria-roledescription={labels.roleDescription}
                         className={styles.control}
                     />

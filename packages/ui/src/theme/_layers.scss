@@ -3,11 +3,11 @@
     :root {
         // Stacking level of the bulk action bar at the bottom of the window, below drawers and dialogs that cover the page
         --dextinity-layer-bulk-action-bar: 800;
-        // Stacking level of drawers, incl. the app shell's navigation drawer on small screens
+        // Stacking level of drawers and sheets, incl. those that layouts such as the app shell show on small screens
         --dextinity-layer-drawer: 900;
         // Stacking level of modal dialogs
         --dextinity-layer-dialog: 1000;
-        // Stacking level of popovers, menus, select lists, and the date picker popup
+        // Stacking level of popups, e.g. popovers, menus, select lists, and calendars. A popup opens above the dialog or drawer it is opened from
         --dextinity-layer-popup: 1000;
         // Stacking level of tooltips
         --dextinity-layer-tooltip: 1000;

@@ -86,18 +86,11 @@ function scrolledAwayHeight(element: HTMLElement, isShrunk: (scroller: HTMLEleme
     return shrunkHeight;
 }
 
-/**
- * The part of an anchored popup that is scrolled away because the popup was shrunk to `--available-height`, the room its
- * positioner found: a part of it that scrolls, in an element held at that height, e.g. the option list in a select's popup. A
- * popup that scrolls because of its own max height, e.g. a long option list, isn't counted, also not when it is shrunk below that
- * max height: then only the part up to its max height counts. Lifts `--available-height` for a moment, which changes its `style`,
- * and restores the scroll positions the lifted height resets.
- */
 const scrollTopsRestoredByProbe = new WeakMap<Element, number>();
 
 /**
- * Whether a scroll event comes from `shrunkAnchoredPopupHeight` restoring a scroll position, which isn't a change to measure again
- * for: otherwise a scrolled list in a shrunk popup would be measured again in every frame.
+ * Whether a scroll event comes from `shrunkAnchoredPopupHeight` restoring a scroll position.
+ * Measuring again after such an event would restore the position again, so the measuring would never stop.
  */
 export function isScrollRestoredByProbe(event: Event) {
     const { target } = event;
@@ -108,6 +101,11 @@ export function isScrollRestoredByProbe(event: Event) {
     return true;
 }
 
+/**
+ * The height an anchored popup lost because it was shrunk to `--available-height`, the room its positioner found.
+ * What scrolls because of the popup's own max height, e.g. in a long option list, doesn't count.
+ * Lifts `--available-height` for a moment to measure, which changes the positioner's `style`, and then restores the scroll positions.
+ */
 export function shrunkAnchoredPopupHeight(positioner: HTMLElement) {
     const availableHeight = parseFloat(getComputedStyle(positioner).getPropertyValue("--available-height"));
     if (Number.isNaN(availableHeight)) {
@@ -191,8 +189,8 @@ function scrollToReveal({ top, bottom }: Range) {
 }
 
 interface NeededRoom extends ExtraRoom {
-    // The part of the window, by popup, that a popup the frame or the window limits needs to open as it does in the app. Only
-    // for a popup whose anchor is in the window, as the reader can't have opened one whose anchor isn't.
+    // The part of the window, by popup, that a popup the frame or the window limits needs to open as it does in the app.
+    // Only for a popup whose anchor is at least partly in the window, as the reader can't have opened one whose anchor isn't.
     reveal: Map<HTMLElement, Range>;
 }
 
@@ -263,9 +261,8 @@ function measureNeededRoom(room: HTMLElement, current: ExtraRoom, preferredSide:
         if (fits) {
             continue;
         }
-        // Also while the anchor sticks out of the window a little, e.g. a field box around a trigger that the reader scrolled to the
-        // window's edge
-        if (anchorTop < window.innerHeight && anchorTop + anchorHeight > 0) {
+        const isAnchorPartlyInWindow = anchorTop < window.innerHeight && anchorTop + anchorHeight > 0;
+        if (isAnchorPartlyInWindow) {
             // The anchor and the popup on the side the story asks for, with room for the offset on both ends of the anchor
             needed.reveal.set(
                 positioner,

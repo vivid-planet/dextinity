@@ -2491,8 +2491,8 @@ importers:
         specifier: ^15.1.0
         version: 15.1.0
       js-yaml:
-        specifier: ^5.6.1
-        version: 5.6.1
+        specifier: ^5.6.2
+        version: 5.6.2
       prettier:
         specifier: ^3.10.3
         version: 3.10.3
@@ -14087,8 +14087,8 @@ packages:
     resolution: {integrity: sha512-Ba8qCsNXxvfnGJyExbqwstn5IFwq8XC2HkzWmJasttDy0B+wDPhZ6CfwcSpSUcgjChic8VBPQG0yumFhofT0rQ==}
     hasBin: true
 
-  js-yaml@5.6.1:
-    resolution: {integrity: sha512-4JvNA7WykflevZVCbqF7eXF6rlAf6MJnjaHtglP4ZL5IILblKtqDvlrQPoGZ9UayRXn+C8SRMCMj7YV7YJlPrw==}
+  js-yaml@5.6.2:
+    resolution: {integrity: sha512-sdRI1lX9CcF2TGbGBgpzy7A4+IBwOKVtasPmXuU/L/vrW2IJABgSUpsZu0+N1OoSSsIgarWLaFCR7VvqQv2/5w==}
     hasBin: true
 
   jsdom@28.1.0:
@@ -24185,7 +24185,7 @@ snapshots:
       form-data: 4.0.7
       hpagent: 1.2.0
       isomorphic-ws: 5.0.0(ws@8.23.2)
-      js-yaml: 5.6.1
+      js-yaml: 5.6.2
       openid-client: 6.9.1
       rfc4648: 1.5.4
       socks: 2.8.11
@@ -29194,7 +29194,7 @@ snapshots:
   cosmiconfig@10.0.1:
     dependencies:
       env-paths: 2.2.1
-      js-yaml: 5.6.1
+      js-yaml: 5.6.2
 
   cosmiconfig@7.1.0:
     dependencies:
@@ -32246,7 +32246,7 @@ snapshots:
     dependencies:
       argparse: 2.0.1
 
-  js-yaml@5.6.1:
+  js-yaml@5.6.2:
     dependencies:
       argparse: 3.0.4
 

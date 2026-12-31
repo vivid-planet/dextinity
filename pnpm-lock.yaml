@@ -769,8 +769,8 @@ importers:
         specifier: 9.0.0-rc04
         version: 9.0.0-rc04(react@19.3.1)
       filesize:
-        specifier: ^11.0.41
-        version: 11.0.41
+        specifier: ^11.0.42
+        version: 11.0.42
       ioredis:
         specifier: ^6.2.0
         version: 6.2.0(supports-color@8.1.1)
@@ -12873,8 +12873,8 @@ packages:
   filelist@1.0.6:
     resolution: {integrity: sha512-5giy2PkLYY1cP39p17Ech+2xlpTRL9HLspOfEgm0L6CwBXBTgsK5ou0JtzYuepxkaQ/tvhCFIJ5uXo0OrM2DxA==}
 
-  filesize@11.0.41:
-    resolution: {integrity: sha512-Thi2rwWzHrbx/1n0mjKJSRApweZD6CCU/Lo/OkqRC3XkU9cEw4GJijIkONhNvyGfPvIP90v+FrLTUMoBJCIrew==}
+  filesize@11.0.42:
+    resolution: {integrity: sha512-pCIelj203+aiMacwIKbtXlj2NFumXZFos6omAc8NpKv6jFKy9LtiiLSM45+pYfdDrxdr7SUP8I86wt8ocLUOLg==}
     engines: {node: '>= 10.8.0'}
 
   fill-range@7.1.1:
@@ -30905,7 +30905,7 @@ snapshots:
     dependencies:
       minimatch: 5.1.9
 
-  filesize@11.0.41: {}
+  filesize@11.0.42: {}
 
   fill-range@7.1.1:
     dependencies:

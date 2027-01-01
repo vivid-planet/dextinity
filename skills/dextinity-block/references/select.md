@@ -103,39 +103,6 @@ titleHtmlTag: {
 
 ---
 
-## `label` vs `title` — Mutual Exclusivity
-
-| Scenario                                                               | Use                                                               |
-| ---------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| Field has its own inline label (visible inside the dropdown component) | `label` on the field options; **omit** `title` on the block entry |
-| No inline label                                                        | **Omit** `label`; use `title` on the block entry instead          |
-
-Using both creates redundant, stacked headings.
-
-```tsx
-// label only — no title
-variant: {
-    block: createCompositeBlockSelectField<ExampleBlockData["variant"]>({
-        label: <FormattedMessage id="exampleBlock.variant" defaultMessage="Variant" />,
-        defaultValue: "contained",
-        options: variantOptions,
-        required: true,
-    }),
-},
-
-// title only — no label
-alignment: {
-    block: createCompositeBlockSelectField<ExampleBlockData["alignment"]>({
-        defaultValue: "left",
-        options: alignmentOptions,
-        required: true,
-    }),
-    title: <FormattedMessage id="exampleBlock.alignment" defaultMessage="Alignment" />,
-},
-```
-
----
-
 ## Multi-Select
 
 **API** — add `array: true` to `@BlockField` and `{ each: true }` to `@IsEnum`:
@@ -188,7 +155,7 @@ categories: {
 
 ## Common Pitfalls
 
-1. **`label` and `title` both set** — creates duplicate headings; use one or the other.
+1. **`label` and `title` both set** — creates duplicate headings; use one or the other. See [`label` vs `title`](admin-patterns.md#label-vs-title--mutually-exclusive).
 2. **Multi-select: missing `{ each: true }`** — `@IsEnum(MyEnum)` without it rejects arrays.
 3. **Multi-select: missing `array: true` in `@BlockField`** — field serialises as a single value instead of an array.
 4. **Missing `defaultValue`** — block fails to save on first add because `@IsEnum` rejects `undefined`.

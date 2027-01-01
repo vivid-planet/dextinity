@@ -1,5 +1,14 @@
 # @comet/mail-react
 
+## 10.18.0
+
+### Minor Changes
+
+- 99cab73: Render the text alignment of TipTap rich text in mails
+
+    `MjmlTipTapRichTextBlock` and `HtmlTipTapRichTextBlock` now align each text block as picked in the rich text editor, if the CMS block enables the `textAlign` option.
+    Text blocks in lists stay left-aligned.
+
 ## 10.17.0
 
 ### Minor Changes

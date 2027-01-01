@@ -1,5 +1,32 @@
 # @comet/cms-admin
 
+## 10.18.0
+
+### Minor Changes
+
+- 739e789: Show recently used blocks at the top of the "Add new block" drawer
+
+    The drawer lists the last five blocks the user added, newest first, followed by their category. Only blocks the blocks block supports are shown, and the list is hidden while searching.
+    The list is stored in the browser's local storage.
+
+### Patch Changes
+
+- 768eb6b: Fix the MUI X error logged when opening a user's permissions
+
+    The grid of assigned permissions paginates on the client, but passed `rowCount`, which MUI X only allows for server-side pagination.
+
+- 6d6f0dd: Treat `null` and `undefined` content scope dimensions as the same value in every scope comparison
+
+    The permission check already did this. Other comparisons, for example in the DAM, the page tree, and the content scope select, considered `{ domain: "main", language: null }` and `{ domain: "main", language: undefined }` different scopes. A missing dimension still differs from a `null` one.
+
+- 14fea0e: Prevent the user page from refetching the user's basic data in a loop
+
+    The `UserPage` query now selects the user's `id`, so Apollo Client can normalize the user and merge it with the same user from the other queries on the page.
+
+- @dextinity/admin@10.18.0
+    - @dextinity/admin-icons@10.18.0
+    - @dextinity/admin-rte@10.18.0
+
 ## 10.17.0
 
 ### Minor Changes

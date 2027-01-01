@@ -1,5 +1,13 @@
 # @comet/api-generator
 
+## 10.18.0
+
+### Patch Changes
+
+- Updated dependencies [c679c8b]
+- Updated dependencies [6d6f0dd]
+    - @dextinity/cms-api@10.18.0
+
 ## 10.17.0
 
 ### Patch Changes

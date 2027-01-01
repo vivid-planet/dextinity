@@ -1,5 +1,17 @@
 # @comet/cms-api
 
+## 10.18.0
+
+### Patch Changes
+
+- c679c8b: Prevent moving DAM files and folders into a folder of another scope
+
+    The `updateDamFile`, `createDamFolder` and `updateDamFolder` mutations now fail if the target folder's scope doesn't match the scope of the file or folder.
+
+- 6d6f0dd: Treat `null` and `undefined` content scope dimensions as the same value in every scope comparison
+
+    The permission check already did this. Other comparisons, for example in the DAM, the page tree, and the content scope select, considered `{ domain: "main", language: null }` and `{ domain: "main", language: undefined }` different scopes. A missing dimension still differs from a `null` one.
+
 ## 10.17.0
 
 ### Minor Changes

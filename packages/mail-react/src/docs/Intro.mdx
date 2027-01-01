@@ -22,6 +22,13 @@ npm install @dextinity/mail-react
 - `react` is a required peer dependency.
 - `storybook` is an optional peer dependency, needed only for the Storybook addon.
 
+The package is ESM only and has its entry points only in `exports`.
+A CommonJS project, such as a NestJS API, can import it when TypeScript 5.8 or later compiles with `"module": "nodenext"` and `"moduleResolution": "nodenext"`.
+TypeScript then compiles the imports to `require` calls, and Node.js 22.12 or later loads them.
+With `"module": "commonjs"`, TypeScript uses `"moduleResolution": "node"` by default.
+It then does not read `exports` and reports error TS2307 for each import of the package.
+Change these settings instead of mapping the package to its files in `node_modules` with `paths`.
+
 MJML (`mjml` and `mjml-browser`) comes with the package. A framework that bundles server code, such as Next.js, must list `mjml` in the application's own `package.json` too, or rendering fails at runtime. Nothing imports it directly, so add `mjml` to `ignoreDependencies` in `knip.json` rather than removing it as unused.
 
 ## MCP

@@ -60,6 +60,10 @@ Start services with `pnpm exec dev-pm start <name>` (see the `dev-pm` skill):
 
 To run several checkouts at once without host port collisions, run `pnpm run assign-ports` before starting the demo. It writes offset ports to `.env.local`; the URLs above shift by that offset.
 
+### Environment files
+
+The demo scripts load their env files with `dotenv -e` in the order `.env.local`, `.env.secrets`, `.env`, `.env.site-configs`. The first file that sets a variable wins, so `.env.local` overrides everything, secrets included. A variable set in the shell wins over all files.
+
 ## Packages
 
 Packages live in `packages/admin/`, `packages/api/`, `packages/site/` and `packages/` (utilities such as `cli`, `eslint-config`, `eslint-plugin`, `mail-react`). Storybook for all Dextinity components is in `storybook/`, the Docusaurus docs in `docs/`. Non-obvious details:
